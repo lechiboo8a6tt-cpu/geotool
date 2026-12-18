@@ -131,6 +131,13 @@
   #cropBox .handle.sw{left:-11px;bottom:-11px;cursor:nesw-resize}
   #cropBox .handle.se{right:-11px;bottom:-11px;cursor:nwse-resize}
   #cropPreview{max-width:100%;height:auto;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+  .mcqGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+  .mcqOpt{text-align:left;background:#f8fafc;border:1.5px solid var(--line);color:var(--ink);font-weight:600;line-height:1.45}
+  .mcqOpt:hover{border-color:var(--accent);background:#eef2ff}
+  .mcqOpt.correct{background:#d1fae5;border-color:#059669;color:#065f46}
+  .mcqOpt.wrong{background:#fee2e2;border-color:#dc2626;color:#991b1b}
+  .mcqOpt.picked{outline:3px solid #93c5fd}
+  @media (max-width:640px){.mcqGrid{grid-template-columns:1fr}}
   .proofGroup{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
   .proofTitle{font-size:13.5px;font-weight:800;color:var(--violet);margin-bottom:7px}
   ol.proofSteps{margin:0;padding-left:22px}
@@ -284,6 +291,19 @@
         <button class="btnPrimary" id="btnParse" type="button">🔍 Phân tích đề bài &amp; Vẽ hình</button>
       </div>
       <div class="extraBox" id="parseLog" style="margin-top:12px">Kết quả phân tích sẽ hiện ở đây: tool đã nhận dạng hình nào, đọc được những đoạn thẳng/góc nào, và còn thiếu dữ kiện gì (nếu có). Phím tắt: <b>Ctrl+Enter</b>.</div>
+      <div class="btnRow">
+        <button class="btnTeal" id="btnGenMCQ" type="button">🎲 Sinh câu trắc nghiệm từ hình hiện tại</button>
+      </div>
+      <div id="mcqPanel" style="display:none;margin-top:16px;border-top:1px dashed var(--line);padding-top:14px">
+        <h3 style="margin:0 0 6px;font-size:15px">🎯 Câu trắc nghiệm — chọn đáp án của bạn</h3>
+        <div class="hint" id="mcqStemText"></div>
+        <div class="mcqGrid" id="mcqOptions"></div>
+        <div class="hint" id="mcqFeedback" style="margin-top:10px;font-size:13.5px"></div>
+        <div class="btnRow">
+          <button class="btnSoft" id="btnRevealAns" type="button">👁 Xem đáp án</button>
+        </div>
+        <div class="hint">Chấm điểm: bấm một phương án để tool kiểm tra ngay; bấm “Xem đáp án” để lộ đáp án đúng kèm lý do. Dạng tự luận (đề không có phương án A–D) vẫn vẽ hình + lời giải/chứng minh như cũ.</div>
+      </div>
       <div class="btnRow">
         <button class="btnSoft" id="btnClearText" type="button">Xoá ô nhập</button>
         <button class="btnSoft" id="btnCopyText" type="button">⧉ Chép nội dung</button>
@@ -2060,9 +2080,218 @@ function parseProblem(raw) {
   return fill('tri_sss', { AB: [ab], AC: [ac], BC: [bc] });
 }
 
+/* ---------- Trắc nghiệm: tách phương án + khớp đáp án đúng ---------- */
+/** Tách phần thân đề và các phương án A–D (viết dòng riêng hoặc liền nhau cũng được). */
+function splitOptions(raw) {
+  const text = String(raw || '');
+  const re = /(?:^|[\s\n])([A-Da-d])\s*[.)]\s*/g;
+  const marks = [];
+  let mm;
+  while ((mm = re.exec(text))) marks.push({ letter: mm[1].toUpperCase(), index: mm.index, contentStart: re.lastIndex });
+  for (let i = 0; i + 2 < marks.length; i++) {
+    if (marks[i].letter === 'A' && marks[i + 1].letter === 'B' && marks[i + 2].letter === 'C') {
+      const hasD = i + 3 < marks.length && marks[i + 3].letter === 'D';
+      const seq = marks.slice(i, i + (hasD ? 4 : 3));
+      const options = seq.map((mk, j) => ({
+        letter: mk.letter,
+        text: text.slice(mk.contentStart, j + 1 < seq.length ? seq[j + 1].index : text.length).trim().replace(/\s+/g, ' '),
+      }));
+      return { stem: text.slice(0, seq[0].index).trim(), options: options };
+    }
+  }
+  return { stem: text, options: [] };
+}
+/** Đánh giá biểu thức trong một phương án (2√3, a²√3/4, 1/2, √3/2…) với biến cho trước. */
+function evalOptionExpr(text, vars) {
+  let s = String(text || '');
+  let start = s.search(/[\d√(]/);
+  const trimmed = s.trim();
+  if (/^[a-zA-Z](?=[\d√^²³*\/()])/.test(trimmed)) start = s.indexOf(trimmed[0]); // phương án bắt đầu bằng biến, vd a^2, a√3/2
+  if (start < 0) return NaN;
+  s = s.slice(start);
+  const cut = s.search(/[^0-9a-zA-Z.+*/()√^²³π\s,]/);
+  if (cut >= 0) s = s.slice(0, cut);
+  s = s.replace(/,/g, '.');
+  // thay biến đơn lẻ bằng số (trước khi chèn sqrt để không nhầm chữ của sqrt)
+  s = s.replace(/[a-z]/g, ch => {
+    const v = vars ? vars[ch] : NaN;
+    return Number.isFinite(v) ? '(' + v + ')' : ch;
+  });
+  if (/[a-z]/.test(s)) return NaN; // còn biến chưa biết -> không đánh giá được
+  s = s.replace(/√\s*\(([^()]*)\)/g, 'Math.sqrt($1)');
+  s = s.replace(/√\s*(\d+(?:\.\d+)?)/g, 'Math.sqrt($1)');
+  s = s.replace(/√/g, 'Math.sqrt');
+  s = s.replace(/²/g, '**2').replace(/³/g, '**3').replace(/\^/g, '**').replace(/π/g, 'Math.PI');
+  // nhân ngầm: 2Math.sqrt(3), 2(3), )( -> thêm dấu *
+  s = s.replace(/(\d)(Math\.sqrt\()/g, '$1*$2');
+  s = s.replace(/\)(Math\.sqrt\()/g, ')*$1');
+  s = s.replace(/\)(Math\.PI)/g, ')*$1');
+  s = s.replace(/(\d)(Math\.PI)/g, '$1*$2');
+  s = s.replace(/(\d)\(/g, '$1*(');
+  s = s.replace(/\)\(/g, ')*(');
+  if (!/^[0-9+\-*/().\sA-Za-z]*$/.test(s)) return NaN;
+  try {
+    const v = Function('return (' + s + ')')();
+    return typeof v === 'number' ? v : NaN;
+  } catch (e) { return NaN; }
+}
+function segKeysOf(token) {
+  const q = String(token).match(/^([A-Z]′?)([A-Z]′?)$/);
+  return q ? [q[1], q[2]] : null;
+}
+function vecBetween(shape, a, b) {
+  const pa = shape.points[a], pb = shape.points[b];
+  return (pa && pb) ? sub(pb, pa) : null;
+}
+function lenVer(v) { return Math.hypot(v.x, v.y, v.z || 0); }
+/** Đánh giá một phương án mệnh đề (song song/vuông góc/trung điểm/bằng nhau) đúng hay sai. */
+function evalStatementOption(shape, optText) {
+  if (!shape || !shape.points) return null;
+  const t = String(optText || '').replace(/[’‘]/g, '′');
+  let mm = t.match(/trung điểm của\s*([A-Z]′?)([A-Z]′?)/);
+  if (mm) {
+    const p1 = shape.points[mm[1]], p2 = shape.points[mm[2]];
+    if (p1 && p2) {
+      const mid = mul(add(p1, p2), 0.5);
+      for (const k in shape.points) if (dist(shape.points[k], mid) < 1e-6) return true;
+      return false;
+    }
+  }
+  mm = t.match(/([A-Z]′?[A-Z]′?)\s*⊥\s*\(\s*([A-Z]′?)([A-Z]′?)([A-Z]′?)\s*\)/);
+  if (mm) {
+    const sk = segKeysOf(mm[1]);
+    const p1 = shape.points[mm[2]], p2 = shape.points[mm[3]], p3 = shape.points[mm[4]];
+    if (sk && p1 && p2 && p3) {
+      const u = vecBetween(shape, sk[0], sk[1]);
+      const n = cross3(sub(p2, p1), sub(p3, p1));
+      if (u && lenVer(n) > 1e-9) return lenVer(cross3(u, n)) <= 1e-6 * lenVer(u) * lenVer(n); // đường thẳng ⊥ mặt phẳng ⟺ chỉ phương song song pháp tuyến
+    }
+    return null;
+  }
+  mm = t.match(/([A-Z]′?[A-Z]′?)\s*⊥\s*([A-Z]′?[A-Z]′?)(?![A-Z′(])/);
+  if (mm) {
+    const s1 = segKeysOf(mm[1]), s2 = segKeysOf(mm[2]);
+    if (s1 && s2) {
+      const u = vecBetween(shape, s1[0], s1[1]), v = vecBetween(shape, s2[0], s2[1]);
+      if (u && v) return Math.abs(dot3(u, v)) <= 1e-6 * lenVer(u) * lenVer(v);
+    }
+    return null;
+  }
+  mm = t.match(/([A-Z]′?[A-Z]′?)\s*(?:∥|song song(?:\s*với)?)\s*([A-Z]′?[A-Z]′?)/);
+  if (mm) {
+    const s1 = segKeysOf(mm[1]), s2 = segKeysOf(mm[2]);
+    if (s1 && s2) {
+      const u = vecBetween(shape, s1[0], s1[1]), v = vecBetween(shape, s2[0], s2[1]);
+      if (u && v) return lenVer(cross3(u, v)) <= 1e-6 * lenVer(u) * lenVer(v);
+    }
+    return null;
+  }
+  mm = t.match(/([A-Z]′?[A-Z]′?)\s*=\s*([A-Z]′?[A-Z]′?)\s*$/);
+  if (mm) {
+    const s1 = segKeysOf(mm[1]), s2 = segKeysOf(mm[2]);
+    if (s1 && s2 && shape.points[s1[0]] && shape.points[s2[0]]) {
+      return Math.abs(dist(shape.points[s1[0]], shape.points[s1[1]]) - dist(shape.points[s2[0]], shape.points[s2[1]])) < 1e-6;
+    }
+  }
+  return null;
+}
+function collectQuantities(key, shape, m, values) {
+  const qs = [];
+  const add = (k, display, value) => { if (Number.isFinite(value)) qs.push({ key: k, display: display, value: value }); };
+  if (m.volume != null) add('volume', 'Thể tích', m.volume);
+  if (m.totalArea != null) add('totalArea', 'Diện tích toàn phần', m.totalArea);
+  if (m.lateralArea != null) add('lateralArea', 'Diện tích xung quanh', m.lateralArea);
+  if (m.baseArea != null) add('baseArea', 'Diện tích đáy', m.baseArea);
+  if (m.area != null) add('area', 'Diện tích', m.area);
+  if (m.perimeter != null) add('perimeter', 'Chu vi', m.perimeter);
+  for (const e of m.edges || []) add('edge:' + e.from + e.to, 'Độ dài ' + e.from + e.to, e.length);
+  if (m.angles) for (const a of m.angles) add('angle:' + a.vertex, '∠' + a.vertex, a.deg);
+  if (m.angles3) for (const a of m.angles3) add('angle:' + a.label, a.label, a.deg);
+  if (key === 'tetra_right' && values && values.SA && values.AB && values.AC) {
+    add('distance', 'Khoảng cách từ A đến (SBC)', 1 / Math.sqrt(1 / (values.SA * values.SA) + 1 / (values.AB * values.AB) + 1 / (values.AC * values.AC)));
+  }
+  for (const seg of (shape.segments || [])) {
+    if (seg.kind === 'height' && shape.points[seg.a] && shape.points[seg.b]) {
+      add('distance', 'Chiều cao ' + (seg.label || ''), dist(shape.points[seg.a], shape.points[seg.b]));
+      break;
+    }
+  }
+  const aa = (m.edges || []).find(e => (e.from === 'A' && e.to === 'A′') || (e.to === 'A′' && e.from === 'A'));
+  if (aa && !qs.some(q => q.key === 'distance')) add('distance', 'Khoảng cách tới mặt đáy', aa.length);
+  return qs;
+}
+/** Tìm phương án đúng cho một câu trắc nghiệm đã có hình dựng sẵn. */
+function solveMCQ(key, shape, m, values, stem, options) {
+  const low = String(stem).toLowerCase();
+  const qs = collectQuantities(key, shape, m, values);
+  let targets = [];
+  const byKey = k => qs.filter(q => q.key === k);
+  if (/thể tích/.test(low)) targets = byKey('volume');
+  else if (/toàn phần/.test(low)) targets = byKey('totalArea');
+  else if (/xung quanh/.test(low)) targets = byKey('lateralArea');
+  else if (/diện tích đáy/.test(low)) targets = byKey('baseArea');
+  else if (/chu vi/.test(low)) targets = byKey('perimeter');
+  else if (/khoảng cách/.test(low)) targets = byKey('distance');
+  else if (/góc/.test(low)) {
+    const stemFlat = String(stem).replace(/\s+/g, '');
+    const named = qs.filter(q => q.key.startsWith('angle:') && stemFlat.indexOf(q.display.replace(/\s+/g, '')) >= 0);
+    targets = named.length ? named : qs.filter(q => q.key.startsWith('angle:'));
+  }
+  else if (/độ dài/.test(low)) targets = qs.filter(q => q.key.startsWith('edge:'));
+  else if (/diện tích/.test(low)) targets = byKey('area').concat(byKey('baseArea'));
+  if (!targets.length) targets = qs.slice();
+  const vars = Object.assign({}, values);
+  for (const target of targets) {
+    const hits = [];
+    options.forEach((o, i) => {
+      const v = evalOptionExpr(o.text, vars);
+      if (Number.isFinite(v) && Math.abs(v - target.value) <= Math.max(0.02, 0.005 * Math.abs(target.value))) hits.push(i);
+    });
+    if (hits.length >= 1) {
+      return {
+        correctIndex: hits[0], targetLabel: target.display, correctValue: target.value,
+        note: target.display + ' = ' + fmt(target.value) + ' → phương án ' + options[hits[0]].letter + '.',
+      };
+    }
+  }
+  const evals = options.map(o => evalStatementOption(shape, o.text));
+  const trues = evals.map((v, i) => (v === true ? i : -1)).filter(i => i >= 0);
+  if (trues.length === 1) {
+    return { correctIndex: trues[0], targetLabel: '', correctValue: NaN, note: 'Phương án đúng theo quan hệ hình học của hình (xem chứng minh ở trên).' };
+  }
+  return { correctIndex: -1, targetLabel: '', correctValue: NaN, note: 'Tool chưa tự khớp được phương án đúng của câu này — hãy đối chiếu phần chứng minh/lời giải ở trên rồi tự chọn đáp án.' };
+}
+/** Phân tích toàn bộ đề: tự luận (không phương án) hoặc trắc nghiệm (có A–D). */
+function analyzeProblem(raw) {
+  const split = splitOptions(raw);
+  const parsed = parseProblem(split.stem);
+  const out = {
+    mode: split.options.length >= 3 ? 'mcq' : 'essay',
+    stem: split.stem, options: split.options, parsed: parsed,
+    recognized: parsed.recognized, correctIndex: -1, answerNote: '', targetLabel: '', correctValue: NaN,
+  };
+  if (!parsed.recognized) return out;
+  try {
+    const def = SHAPE_DEFS[parsed.key];
+    const shape = def.build(parsed.values);
+    const m = def.solid3D ? measure3D(shape) : measure(shape);
+    out.shape = shape; out.measured = m;
+    if (out.mode === 'mcq') {
+      const sol = solveMCQ(parsed.key, shape, m, parsed.values, split.stem, split.options);
+      out.correctIndex = sol.correctIndex;
+      out.answerNote = sol.note;
+      out.targetLabel = sol.targetLabel;
+      out.correctValue = sol.correctValue;
+    }
+  } catch (e) {
+    out.buildError = e.message;
+  }
+  return out;
+}
+
 /* Export lõi để test bằng Node (không ảnh hưởng trình duyệt) */
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { P, dist, polygonArea, angleAt, pointFromDistances, pointFrom3Distances, SHAPE_DEFS, measure, measure3D, faceAreaOf, classify, edgeLen, fmt, parseProblem, parseNumExpr };
+  module.exports = { P, dist, polygonArea, angleAt, pointFromDistances, pointFrom3Distances, SHAPE_DEFS, measure, measure3D, faceAreaOf, classify, edgeLen, fmt, parseProblem, parseNumExpr, splitOptions, evalOptionExpr, evalStatementOption, analyzeProblem, solveMCQ };
 }
 
 /* ---------- 2. GIAO DIỆN (chỉ chạy trong trình duyệt) ---------- */
@@ -2454,6 +2683,91 @@ if (typeof document !== 'undefined') {
       g.items.map(s => '<li>' + s + '</li>').join('') + '</ol></div>'
     ).join('');
   }
+  /* --- Khung trắc nghiệm: bấm chọn, chấm đúng/sai, xem đáp án, sinh câu hỏi --- */
+  function renderMCQPanel(mcq) {
+    const panel = $('mcqPanel');
+    if (!panel) return;
+    if (!mcq || !mcq.options || mcq.options.length < 3) { panel.style.display = 'none'; state.mcq = null; return; }
+    state.mcq = mcq;
+    panel.style.display = 'block';
+    $('mcqStemText').textContent = mcq.stem ? ('Đề: ' + mcq.stem) : '';
+    $('mcqOptions').innerHTML = mcq.options.map((o, i) =>
+      '<button type="button" class="mcqOpt" data-i="' + i + '"><b>' + o.letter + '.</b> ' + escHtml(o.text) + '</button>'
+    ).join('');
+    $('mcqFeedback').textContent = mcq.correctIndex >= 0
+      ? 'Hãy chọn một phương án.'
+      : 'Tool chưa tự khớp được đáp án câu này — hãy suy luận theo chứng minh/lời giải ở trên rồi chọn đáp án bạn nghĩ là đúng.';
+    panel.querySelectorAll('.mcqOpt').forEach(b => b.addEventListener('click', () => answerMCQ(Number(b.getAttribute('data-i')))));
+  }
+  function markMCQ(chosen, reveal) {
+    const mcq = state.mcq;
+    if (!mcq) return;
+    document.querySelectorAll('#mcqOptions .mcqOpt').forEach((b, i) => {
+      b.classList.toggle('correct', i === mcq.correctIndex && (reveal || i === chosen));
+      b.classList.toggle('wrong', !reveal && i === chosen && mcq.correctIndex >= 0 && i !== mcq.correctIndex);
+      b.classList.toggle('picked', i === chosen);
+    });
+  }
+  function answerMCQ(i) {
+    const mcq = state.mcq;
+    if (!mcq) return;
+    markMCQ(i, false);
+    if (mcq.correctIndex < 0) {
+      $('mcqFeedback').innerHTML = 'Câu này tool không tự chấm được — hãy đối chiếu với lời giải/chứng minh ở trên.';
+      return;
+    }
+    $('mcqFeedback').innerHTML = i === mcq.correctIndex
+      ? '✅ <b>Đúng!</b> ' + escHtml(mcq.note || '')
+      : '❌ Chưa đúng — xem lại lời giải/chứng minh ở trên rồi thử lại, hoặc bấm “Xem đáp án”.';
+  }
+  function revealMCQ() {
+    const mcq = state.mcq;
+    if (!mcq) return;
+    markMCQ(-1, true);
+    $('mcqFeedback').innerHTML = mcq.correctIndex >= 0
+      ? '👁 Đáp án đúng là <b>' + mcq.options[mcq.correctIndex].letter + '</b>. ' + escHtml(mcq.note || '')
+      : 'Tool chưa tự khớp được đáp án câu này — hãy xem chứng minh ở trên.';
+  }
+  function generateMCQ() {
+    if (!state.shape || !state.measured) { showMsg('Hãy vẽ một hình trước (nhập số ở form hoặc dán đề và phân tích), rồi mới sinh câu trắc nghiệm từ hình đó.', false); return; }
+    const m = state.measured, def = SHAPE_DEFS[state.key];
+    const targets = [];
+    if (def.solid3D) {
+      targets.push({ label: 'thể tích', value: m.volume });
+      targets.push({ label: 'diện tích toàn phần', value: m.totalArea });
+      if (m.angles3 && m.angles3.length) targets.push({ label: 'góc ' + m.angles3[0].label, value: m.angles3[0].deg, angle: true });
+    } else {
+      targets.push({ label: 'chu vi', value: m.perimeter });
+      targets.push({ label: 'diện tích', value: m.area });
+      if (m.angles && m.angles.length) targets.push({ label: 'góc ∠' + m.angles[0].vertex, value: m.angles[0].deg, angle: true });
+    }
+    const t = targets[Math.floor(Math.random() * targets.length)];
+    if (!Number.isFinite(t.value)) return;
+    let dists = t.angle
+      ? [t.value - 15, t.value + 10, t.value + 25].map(v => Math.max(2, Math.min(175, v)))
+      : [t.value * 0.5, t.value * 1.5, t.value * 2];
+    dists = dists.map(v => Math.round(v * 100) / 100);
+    let guard = 0;
+    while (new Set([t.value].concat(dists).map(v => Math.round(v * 100))).size < 4 && guard++ < 12) {
+      dists[dists.length - 1] = Math.round((dists[dists.length - 1] * 1.3 + 1) * 100) / 100;
+      if (t.angle) dists[dists.length - 1] = Math.min(175, dists[dists.length - 1]);
+    }
+    const items = [{ v: t.value, correct: true }].concat(dists.map(v => ({ v: v, correct: false })));
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = items[i]; items[i] = items[j]; items[j] = tmp;
+    }
+    const letters = ['A', 'B', 'C', 'D'];
+    const options = items.map((it, i) => ({ letter: letters[i], text: t.angle ? fmt(it.v) + '°' : fmt(it.v) }));
+    const correctIndex = items.findIndex(it => it.correct);
+    const stem = 'Cho ' + def.name + ' như hình đang vẽ (số đo theo form hiện tại). Tính ' + t.label + '.';
+    renderMCQPanel({
+      options: options, correctIndex: correctIndex, stem: stem,
+      note: 'Đáp án đúng: ' + t.label + ' = ' + (t.angle ? fmt(t.value) + '°' : fmt(t.value)) + ' → phương án ' + letters[correctIndex] + '.',
+    });
+    $('mcqPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   function renderResults3D(m, def) {
     const mc3 = $('measureCard'); if (mc3) mc3.style.display = state.schematic ? 'none' : '';
     $('chipPeri').textContent = state.schematic ? 'Thể tích: — (không số đo)' : 'Thể tích: ' + fmt(m.volume);
@@ -2530,6 +2844,8 @@ if (typeof document !== 'undefined') {
       if (!is3D && (fit || !state.T)) state.T = fitTransform(built);
       draw();
       renderResults();
+      const mp = $('mcqPanel'); if (mp) mp.style.display = 'none';
+      state.mcq = null;
       $('shapeTitle').textContent = SHAPE_DEFS[state.key].name.replace(/^[△▭⬜▱◆⏢⬟]\s*/, '') + ' — ' + classify(state.key, built, state.measured);
       const hintEl = $('dragHint');
       if (hintEl) hintEl.innerHTML = is3D
@@ -2666,8 +2982,12 @@ if (typeof document !== 'undefined') {
         $('deText').focus();
         return;
       }
-      let res;
-      try { res = parseProblem(text); } catch (e) { showMsg('Không phân tích được đề: ' + e.message, false); return; }
+      let res, mcqInfo = null;
+      try {
+        const aRes = analyzeProblem(text);
+        res = aRes.parsed;
+        if (aRes.mode === 'mcq') mcqInfo = aRes;
+      } catch (e) { showMsg('Không phân tích được đề: ' + e.message, false); return; }
       if (res.recognized === false) {
         $('parseLog').innerHTML = '🔍 <b>Chưa nhận dạng được hình</b> từ nội dung đã dán. Hãy dán <b>nguyên văn đề bài</b> (có tên hình và các điểm, ví dụ “Cho hình chóp S.ABC…” hoặc “Cho △ABC…”) rồi bấm Phân tích lại. Lưu ý: ô này cần chứa đề bài, không phải câu thông báo của tool.';
         showMsg('⚠ Chưa nhận ra hình từ nội dung đã dán — hãy dán nguyên văn đề bài (có tên hình, các điểm A, B, C…) rồi bấm Phân tích lại.', false);
@@ -2694,14 +3014,23 @@ if (typeof document !== 'undefined') {
           : 'Đọc đủ dữ kiện từ đề bài.';
       $('parseLog').innerHTML = '🔍 <b>Đã nhận dạng:</b> ' + def.name + '<br>' +
         (segTxt ? '<b>Đoạn thẳng đọc được:</b> ' + segTxt + '<br>' : '') + missingTxt +
-        (res.note ? '<br><b>Nhận xét về đề:</b> ' + res.note : '');
+        (res.note ? '<br><b>Nhận xét về đề:</b> ' + res.note : '') +
+        (mcqInfo ? '<br><b>Dạng trắc nghiệm:</b> ' + mcqInfo.options.length + ' phương án — chọn đáp án ở khung 🎯 bên dưới.' : '<br><b>Dạng tự luận:</b> xem lời giải/chứng minh ở trên.');
       showMsg(res.schematic
         ? '🧩 Đã bật chế độ chứng minh (hình cấu hình): vẽ quan hệ hình học và chứng minh bằng định lý/tính chất, không tính số.'
         : ((res.missing && res.missing.length)
           ? '⚠ Đã vẽ hình theo đề, còn thiếu: ' + res.missing.join(', ') + ' — tool đang dùng giá trị mặc định ở form bên trái, sửa lại rồi bấm “Vẽ hình & Giải”.'
           : 'Đã phân tích đề bài và vẽ hình từ dữ liệu đọc được trong đề.'), !((res.missing && res.missing.length) && !res.schematic));
+      if (mcqInfo) {
+        renderMCQPanel({ options: mcqInfo.options, correctIndex: mcqInfo.correctIndex, note: mcqInfo.answerNote, stem: mcqInfo.stem });
+      } else {
+        $('mcqPanel').style.display = 'none';
+        state.mcq = null;
+      }
     }
     $('btnParse').addEventListener('click', parseAndDraw);
+    $('btnGenMCQ').addEventListener('click', generateMCQ);
+    $('btnRevealAns').addEventListener('click', revealMCQ);
     $('deText').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); parseAndDraw(); } });
     /* --- Nhập ảnh đề bài + crop khung đề + OCR --- */
     const crop = { rect: { fx: 0.08, fy: 0.08, fw: 0.84, fh: 0.84 }, drag: null };
