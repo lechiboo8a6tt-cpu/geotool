@@ -1,0 +1,2915 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoTool — Giải toán hình &amp; Vẽ hình theo đề</title>
+<style>
+  :root{
+    --ink:#16233a; --muted:#64748b; --line:#e2e8f0; --bg:#eef2f7;
+    --accent:#4f46e5; --accent2:#0d9488; --violet:#7c3aed; --amber:#d97706;
+    --card:#ffffff; --radius:16px;
+    --shadow:0 10px 30px rgba(22,35,58,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+    background:linear-gradient(180deg,#dfe8f5 0,var(--bg) 220px);
+    color:var(--ink);
+  }
+  .topbar{
+    max-width:1280px;margin:0 auto;padding:26px 20px 10px;
+    display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;
+  }
+  .logo{
+    width:52px;height:52px;border-radius:14px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex;align-items:center;justify-content:center;color:#fff;
+    font-size:26px;font-weight:800;box-shadow:var(--shadow);
+  }
+  .topbar h1{margin:0;font-size:26px;letter-spacing:-.02em}
+  .topbar p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:640px}
+  .badge{
+    margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px;font-size:12.5px;color:var(--muted);font-weight:600;
+  }
+  .badge b{color:var(--accent2)}
+  .layout{
+    max-width:1280px;margin:14px auto 0;padding:0 20px 8px;
+    display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start;
+  }
+  .panel,.card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .panel{padding:18px;position:sticky;top:14px}
+  .panel h2,.card h2{font-size:15px;margin:0 0 12px;letter-spacing:.01em}
+  .panel h2 .step{
+    display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--accent);
+    color:#fff;font-size:12px;align-items:center;justify-content:center;margin-right:7px;vertical-align:-5px;
+  }
+  label.fieldLbl{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font-weight:600}
+  select,input[type=number],textarea{
+    width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:11px;
+    font-size:15px;font:inherit;color:var(--ink);background:#fff;outline:none;
+  }
+  select:focus,input[type=number]:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.15)}
+  .fldGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .fldGrid .full{grid-column:1/-1}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45}
+  .btnRow{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+  button{
+    font:inherit;font-size:14px;font-weight:700;border:0;border-radius:11px;cursor:pointer;
+    padding:11px 16px;transition:transform .06s ease,filter .15s ease;
+  }
+  button:active{transform:scale(.97)}
+  .btnPrimary{background:linear-gradient(135deg,var(--accent),#6366f1);color:#fff;flex:1}
+  .btnPrimary:hover{filter:brightness(1.08)}
+  .btnSoft{background:#eef2ff;color:var(--accent);border:1.5px solid #dfe4ff}
+  .btnSoft:hover{background:#e0e7ff}
+  .btnTeal{background:#ccfbf1;color:#0f766e;border:1.5px solid #99f6e4}
+  .toggles{margin-top:18px;border-top:1px dashed var(--line);padding-top:14px}
+  .toggles h3{font-size:13px;margin:0 0 9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .tog{display:flex;align-items:center;gap:9px;font-size:14px;padding:5px 0;cursor:pointer;user-select:none}
+  .tog input{width:18px;height:18px;accent-color:var(--accent)}
+  .tog .swatch{width:12px;height:12px;border-radius:4px;display:inline-block}
+  .canvasCol{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .canvasCard{padding:16px}
+  .canvasHead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .canvasHead h2{margin:0;font-size:17px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .chip{background:#eef2ff;border:1px solid #dfe4ff;color:#3730a3;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}
+  .chip.teal{background:#ccfbf1;border-color:#99f6e4;color:#115e59}
+  .chip.amber{background:#fef3c7;border-color:#fde68a;color:#92400e}
+  #svgWrap{background:#fdfdff;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+  #draw{display:block;width:100%;height:auto;touch-action:none}
+  #draw .vtx{cursor:grab}
+  #draw .vtx:active{cursor:grabbing}
+  .dragHint{font-size:12px;color:var(--muted);margin-top:8px}
+  .msg{display:none;margin-top:10px;padding:11px 14px;border-radius:11px;font-size:14px;line-height:1.5}
+  .msg.err{display:block;background:#fef2f2;border:1.5px solid #fecaca;color:#991b1b}
+  .msg.ok{display:block;background:#ecfdf5;border:1.5px solid #a7f3d0;color:#065f46}
+  .belowCanvas{display:grid;grid-template-columns:1fr 1.15fr;gap:18px}
+  .card{padding:18px}
+  table.meas{width:100%;border-collapse:collapse;font-size:14.5px}
+  table.meas th,table.meas td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+  table.meas th{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
+  table.meas td:last-child,table.meas th:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .subTitle{font-size:12.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:16px 0 7px}
+  .subTitle:first-child{margin-top:0}
+  ol.steps{margin:0;padding-left:22px}
+  ol.steps li{font-size:14.5px;line-height:1.65;margin-bottom:6px}
+  ol.steps li b{color:var(--accent)}
+  .extraBox{background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.7}
+  .extraBox b{color:var(--accent2)}
+  .bottomWrap{max-width:1280px;margin:0 auto;padding:6px 20px 34px}
+  .bottomGrid{display:grid;grid-template-columns:1fr 1.3fr;gap:18px;align-items:start}
+  #autoStatement{
+    background:#16233a;color:#e0f2fe;border-radius:12px;padding:16px 18px;
+    font-size:17px;line-height:1.65;min-height:88px;white-space:pre-wrap;
+  }
+  #autoStatement .ans{color:#5eead4;font-weight:700}
+  textarea#deText{min-height:96px;resize:vertical;line-height:1.6}
+  .palette{margin-top:14px}
+  .palCat{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:13px 0 7px}
+  .palRow{display:flex;flex-wrap:wrap;gap:7px}
+  .symbtn{
+    background:#f8fafc;border:1.5px solid var(--line);color:var(--ink);
+    min-width:44px;padding:8px 10px;font-size:17px;border-radius:10px;line-height:1.2;
+  }
+  .symbtn:hover{border-color:var(--accent);background:#eef2ff;color:var(--accent)}
+  .symbtn small{display:block;font-size:10px;color:var(--muted);font-weight:600}
+  #dropZone{border:2px dashed #cbd5e1;border-radius:12px;padding:20px;text-align:center;color:var(--muted);background:#f8fafc;font-size:14px}
+  #dropZone.dragOver{border-color:var(--accent);background:#eef2ff;color:var(--accent)}
+  #cropStage{position:relative;margin-top:14px;background:#0f172a;border-radius:12px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+  #cropImg{display:block;margin:0 auto;max-width:100%;width:auto;height:auto;max-height:440px}
+  #cropBox{position:absolute;border:2px solid #22d3ee;box-shadow:0 0 0 9999px rgba(2,6,23,.55);cursor:move;touch-action:none}
+  #cropBox .handle{position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #0891b2;touch-action:none;z-index:2}
+  #cropBox .handle.nw{left:-11px;top:-11px;cursor:nwse-resize}
+  #cropBox .handle.ne{right:-11px;top:-11px;cursor:nesw-resize}
+  #cropBox .handle.sw{left:-11px;bottom:-11px;cursor:nesw-resize}
+  #cropBox .handle.se{right:-11px;bottom:-11px;cursor:nwse-resize}
+  #cropPreview{max-width:100%;height:auto;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+  .proofGroup{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
+  .proofTitle{font-size:13.5px;font-weight:800;color:var(--violet);margin-bottom:7px}
+  ol.proofSteps{margin:0;padding-left:22px}
+  ol.proofSteps li{font-size:14px;line-height:1.65;margin-bottom:6px}
+  ol.proofSteps li b{color:var(--violet)}
+  .foot{max-width:1280px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:12.5px;line-height:1.6}
+  @media (max-width:960px){
+    .layout{grid-template-columns:1fr}
+    .panel{position:static}
+    .belowCanvas,.bottomGrid{grid-template-columns:1fr}
+    .badge{margin-left:0}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">△</div>
+  <div>
+    <h1>GeoTool — Toán hình trực quan</h1>
+    <p><b>Dán nguyên đề bài vào ô ở cuối trang</b> (tool tự đọc dữ kiện và vẽ hình), hoặc chọn hình rồi nhập số đo vào form. Hình vẽ đúng tỉ lệ với ký hiệu cạnh bằng nhau / góc vuông / song song, kèm chu vi, diện tích, thể tích và lời giải từng bước — kể cả từ ảnh chụp đề có crop khung.</p>
+  </div>
+  <div class="badge"><b>2D:</b> Tam giác + Tứ giác · <b>Lớp 11:</b> Hình không gian</div>
+</header>
+
+<main class="layout">
+  <!-- ============ PANEL NHẬP LIỆU ============ -->
+  <aside class="panel">
+    <h2><span class="step">1</span>Chọn hình &amp; nhập số đo</h2>
+
+    <label class="fieldLbl" for="shapeSelect">Hình cần vẽ</label>
+    <select id="shapeSelect"></select>
+
+    <label class="fieldLbl" for="presetSelect">Bài mẫu dựng sẵn (nạp nhanh để xem thử)</label>
+    <select id="presetSelect"></select>
+
+    <form id="shapeForm" autocomplete="off" onsubmit="return false">
+      <div class="fldGrid" id="fields"></div>
+    </form>
+    <div class="hint" id="shapeHint"></div>
+
+    <div class="btnRow">
+      <button class="btnPrimary" id="btnSolve" type="button">✏️ Vẽ hình &amp; Giải</button>
+      <button class="btnSoft" id="btnFit" type="button">⛶ Khớp khung</button>
+    </div>
+    <div class="hint">Số đo nhập theo cùng một đơn vị (cm, m…). Gõ xong bấm <b>Vẽ hình</b> hoặc Enter.</div>
+
+    <div class="toggles">
+      <h3>Hiển thị trên hình</h3>
+      <label class="tog"><input type="checkbox" id="optLengths" checked> Độ dài cạnh</label>
+      <label class="tog"><input type="checkbox" id="optAngles" checked> Số đo góc + cung góc</label>
+      <label class="tog"><input type="checkbox" id="optTicks" checked> <span><span class="swatch" style="background:#dc2626"></span> Ký hiệu cạnh bằng nhau</span></label>
+      <label class="tog"><input type="checkbox" id="optGrid" checked> Lưới chấm nền</label>
+      <label class="tog"><input type="checkbox" id="optFill" checked> Tô màu miền trong</label>
+      <label class="tog"><input type="checkbox" id="optSchematic"> 🧩 Chế độ hình cấu hình <span style="color:var(--muted)">(đề chứng minh, không số đo — ẩn độ dài/thể tích tự chế)</span></label>
+    </div>
+
+    <div class="toggles">
+      <h3>Xuất hình</h3>
+      <div class="btnRow" style="margin-top:0">
+        <button class="btnTeal" id="btnPNG" type="button">⬇ PNG</button>
+        <button class="btnSoft" id="btnSVG" type="button">⬇ SVG</button>
+        <button class="btnSoft" id="btnCopyStmt" type="button">⧉ Chép đề</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ KHU VỰC VẼ + KẾT QUẢ ============ -->
+  <section class="canvasCol">
+    <div class="card canvasCard">
+      <div class="canvasHead">
+        <h2 id="shapeTitle">Hình vẽ</h2>
+        <div class="chips">
+          <span class="chip teal" id="chipPeri">Chu vi: —</span>
+          <span class="chip" id="chipArea">Diện tích: —</span>
+          <span class="chip amber" id="chipType">—</span>
+        </div>
+      </div>
+      <div id="svgWrap">
+        <svg id="draw" viewBox="0 0 800 560" role="img" aria-label="Hình vẽ"></svg>
+      </div>
+      <div class="dragHint" id="dragHint">💡 <b>Kéo trực tiếp</b> các điểm A, B, C, D trên hình để thay đổi hình — độ dài, góc, diện tích tự cập nhật theo thời gian thực.</div>
+      <div class="msg" id="msgBox"></div>
+    </div>
+
+    <div class="belowCanvas">
+      <div class="card" id="measureCard">
+        <h2>📐 Số đo của hình</h2>
+        <div class="subTitle">Độ dài các cạnh</div>
+        <table class="meas" id="sideTable"></table>
+        <div class="subTitle">Số đo các góc</div>
+        <table class="meas" id="angleTable"></table>
+        <div class="subTitle">Thông tin thêm</div>
+        <div class="extraBox" id="extraInfo">—</div>
+      </div>
+      <div class="card">
+        <h2>📝 Lời giải từng bước</h2>
+        <ol class="steps" id="stepsList"></ol>
+        <div id="proofList"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ ĐỀ BÀI + BÀN PHÍM KÝ HIỆU ============ -->
+<section class="bottomWrap">
+  <div class="card" style="margin-bottom:18px">
+    <h2>🖼️ Nhập ảnh đề bài &amp; crop khung đề</h2>
+    <p class="hint" style="margin-top:0">Chụp ảnh/chọn ảnh chứa đề bài → <b>kéo khung crop</b> ôm đúng phần đề (kéo trong khung để di chuyển, kéo 4 chấm ở góc để chỉnh kích thước, kéo ở vùng tối ngoài khung để tạo khung mới) → bấm <b>Áp dụng crop</b> → bấm <b>Đọc chữ bằng OCR</b>. Chữ đọc được sẽ tự điền vào ô “Dán đề bài” bên dưới để bạn soát lại rồi phân tích vẽ hình. OCR cần mạng để tải bộ chữ tiếng Việt ở lần đầu; không có mạng thì cứ nhìn ảnh đã crop và gõ lại đề vào ô dán như cũ.</p>
+    <div id="dropZone">
+      📷 Kéo thả ảnh vào đây, bấm chuột vào nút dưới đây, hoặc dán ảnh bằng <b>Ctrl+V</b>
+      <div style="margin-top:10px"><button type="button" class="btnSoft" id="btnPickImage">🖼️ Chọn ảnh từ máy</button></div>
+      <input type="file" id="fileInput" accept="image/*" hidden>
+    </div>
+    <div id="cropStage" style="display:none">
+      <img id="cropImg" alt="Ảnh đề bài để crop">
+      <div id="cropBox">
+        <span class="handle nw" data-handle="nw"></span>
+        <span class="handle ne" data-handle="ne"></span>
+        <span class="handle sw" data-handle="sw"></span>
+        <span class="handle se" data-handle="se"></span>
+      </div>
+    </div>
+    <div class="btnRow">
+      <button type="button" class="btnSoft" id="btnRotate" disabled>⟳ Xoay 90°</button>
+      <button type="button" class="btnSoft" id="btnFullImage" disabled>▭ Dùng toàn bộ ảnh</button>
+      <button type="button" class="btnTeal" id="btnApplyCrop" disabled>✂️ Áp dụng crop</button>
+      <button type="button" class="btnPrimary" id="btnOCR" disabled>🔤 Đọc chữ bằng OCR</button>
+    </div>
+    <div class="hint" id="ocrStatus"></div>
+    <div id="cropPreviewWrap" style="display:none;margin-top:12px">
+      <div class="palCat">Ảnh đề đã crop (đây là phần sẽ được đọc chữ):</div>
+      <img id="cropPreview" alt="Ảnh đề đã crop">
+    </div>
+  </div>
+  <div class="bottomGrid">
+    <div class="card">
+      <h2>🧾 Đề bài tự động sinh</h2>
+      <div id="autoStatement">—</div>
+      <div class="btnRow">
+        <button class="btnTeal" id="btnCopyStmt2" type="button">⧉ Chép đề + lời giải</button>
+      </div>
+      <div class="hint">Đề được sinh từ dữ liệu bạn nhập ở form — kiểm tra lại trước khi chép vào vở/bài làm.</div>
+    </div>
+
+    <div class="card">
+      <h2>📋 Dán đề bài &amp; vẽ hình tự động</h2>
+      <label class="fieldLbl" for="deText">Dán nguyên văn đề bài vào đây — tool sẽ đọc dữ kiện, chọn hình và tự vẽ (hoặc bấm ký hiệu bên dưới để chèn tại con trỏ):</label>
+      <textarea id="deText" placeholder="Ví dụ: Cho hình chóp tam giác đều S.ABC có cạnh đáy bằng 6, chiều cao SO = 5. Tính thể tích và góc giữa SA với mặt phẳng (ABC).…"></textarea>
+      <div class="btnRow">
+        <button class="btnPrimary" id="btnParse" type="button">🔍 Phân tích đề bài &amp; Vẽ hình</button>
+      </div>
+      <div class="extraBox" id="parseLog" style="margin-top:12px">Kết quả phân tích sẽ hiện ở đây: tool đã nhận dạng hình nào, đọc được những đoạn thẳng/góc nào, và còn thiếu dữ kiện gì (nếu có). Phím tắt: <b>Ctrl+Enter</b>.</div>
+      <div class="btnRow">
+        <button class="btnSoft" id="btnClearText" type="button">Xoá ô nhập</button>
+        <button class="btnSoft" id="btnCopyText" type="button">⧉ Chép nội dung</button>
+      </div>
+      <div class="palCat" style="margin-top:16px">⌨️ Bàn phím ký hiệu toán học</div>
+      <div class="palette" id="symbolPalette"></div>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  GeoTool — 2D: Tam giác &amp; Tứ giác (gồm bình hành, hình thang thường/cân…). Lớp 11 không gian: chóp đều, chóp cụt, lăng trụ (đáy tam giác/vuông/bình hành), tứ diện (vuông/đều/tổng quát), hộp chữ nhật, lập phương — kèm chứng minh từng bước.
+  Lộ trình tiếp theo: nhập đề bằng văn bản tự do, nhận dạng ảnh đề (OCR), hình tròn, phép biến hình phẳng lớp 11, mặt cầu/nón/trụ (lớp 12), xuất PDF phiếu bài tập.
+</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   GeoTool — phần lõi toán học thuần (pure) + giao diện
+   Lõi (mục 1) không phụ thuộc DOM để có thể test bằng Node.js.
+   ===================================================================== */
+
+/* ---------- 1. TOÁN HỌC THUẦN ---------- */
+const EPS = 1e-9;
+
+function P(x, y, z) { return { x: x, y: y, z: z || 0 }; }
+function sub(a, b) { return P(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0)); }
+function add(a, b) { return P(a.x + b.x, a.y + b.y, (a.z || 0) + (b.z || 0)); }
+function mul(a, k) { return P(a.x * k, a.y * k, (a.z || 0) * k); }
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0)); }
+function len2(a) { return a.x * a.x + a.y * a.y + (a.z || 0) * (a.z || 0); }
+function dot3(a, b) { return a.x * b.x + a.y * b.y + (a.z || 0) * (b.z || 0); }
+function cross3(a, b) {
+  return P(a.y * (b.z || 0) - (a.z || 0) * b.y, (a.z || 0) * b.x - a.x * (b.z || 0), a.x * b.y - a.y * b.x);
+}
+function centroidOf(pts) {
+  const c = P(0, 0, 0);
+  for (const p of pts) { c.x += p.x; c.y += p.y; c.z += p.z || 0; }
+  return mul(c, 1 / pts.length);
+}
+
+/** Số dương bắt buộc, ném lỗi tiếng Việt nếu không hợp lệ. */
+function posNum(raw, label) {
+  const v = Number(raw);
+  if (!Number.isFinite(v) || v <= 0) throw new Error('Giá trị “' + label + '” phải là số dương lớn hơn 0.');
+  return v;
+}
+/** Góc (độ) bắt buộc nằm trong (0, 180). */
+function angleNum(raw, label) {
+  const v = Number(raw);
+  if (!Number.isFinite(v) || v <= 0 || v >= 180) throw new Error('Giá trị “' + label + '” phải nằm trong khoảng (0°, 180°).');
+  return v;
+}
+/** Điểm thứ ba tạo tam giác: cách P một khoảng rP, cách Q một khoảng rQ, nằm phía sign của đường PQ. */
+function pointFromDistances(p, q, rP, rQ, sign, errMsg) {
+  const d = dist(p, q);
+  if (d <= EPS) throw new Error('Hai điểm mốc trùng nhau, không dựng được hình.');
+  const a = (rP * rP - rQ * rQ + d * d) / (2 * d);
+  const h2 = rP * rP - a * a;
+  if (h2 < -1e-7) throw new Error(errMsg || 'Các số đo không tạo thành một tam giác được (vi phạm bất đẳng thức tam giác). Hãy kiểm tra lại độ dài các cạnh.');
+  const h = Math.sqrt(Math.max(0, h2));
+  const ux = (q.x - p.x) / d, uy = (q.y - p.y) / d;
+  // pháp tuyến của PQ quay sign (+1: phía trên khi PQ hướng sang phải)
+  return P(p.x + ux * a + (-uy) * sign * h, p.y + uy * a + ux * sign * h);
+}
+/**
+ * Điểm S trong không gian cách A=(0,0,0), B=(baseLen,0,0), C=cPt (z=0, y>0)
+ * lần lượt ra, rb, rc. Dùng để dựng đỉnh của tứ diện từ 6 cạnh.
+ */
+function pointFrom3Distances(baseLen, cPt, ra, rb, rc, errMsg) {
+  const x = (ra * ra - rb * rb + baseLen * baseLen) / (2 * baseLen);
+  const y = (ra * ra - rc * rc + (cPt.x * cPt.x + cPt.y * cPt.y) - 2 * cPt.x * x) / (2 * cPt.y);
+  const z2 = ra * ra - x * x - y * y;
+  if (!(z2 > 1e-9)) throw new Error(errMsg || 'Sáu cạnh đã nhập không tạo thành một tứ diện được: đỉnh S sẽ nằm trong mặt phẳng đáy (hoặc không tồn tại). Hãy kiểm tra lại các cạnh SA, SB, SC so với đáy ABC.');
+  return P(x, y, Math.sqrt(z2));
+}
+/** Diện tích đa giác theo công thức shoelace (giá trị tuyệt đối). */
+function polygonArea(pts) {
+  let s = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    s += a.x * b.y - b.x * a.y;
+  }
+  return Math.abs(s) / 2;
+}
+/** Góc tại đỉnh giữa hai điểm kề (độ, 0–180). */
+function angleAt(vertex, a, b) {
+  const u = sub(a, vertex), v = sub(b, vertex);
+  const lu = Math.hypot(u.x, u.y, u.z || 0), lv = Math.hypot(v.x, v.y, v.z || 0);
+  if (lu <= EPS || lv <= EPS) return 0;
+  let c = (u.x * v.x + u.y * v.y + (u.z || 0) * (v.z || 0)) / (lu * lv);
+  c = Math.max(-1, Math.min(1, c));
+  return Math.acos(c) * 180 / Math.PI;
+}
+function fmt(n) {
+  if (!Number.isFinite(n)) return '—';
+  const r = Math.round(n * 100) / 100;
+  if (Math.abs(r - Math.round(r)) < 1e-9) return String(Math.round(r));
+  return r.toFixed(2).replace(/0$/, '');
+}
+function approx(a, b) { return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)); }
+
+/* ---------- Bộ dựng hình: mỗi định nghĩa gồm form + builder + lời giải ---------- */
+/* order: thứ tự đỉnh nối thành đa giác. parallelGroups: các cặp cạnh song song (để vẽ mũi tên). */
+const SHAPE_DEFS = {
+  /* ===== TAM GIÁC ===== */
+  tri_sss: {
+    group: 'Tam giác', name: '△ Tam giác thường (biết 3 cạnh)',
+    hint: 'Nhập đủ 3 cạnh AB, AC, BC. Ba cạnh phải thỏa mãn bất đẳng thức tam giác: tổng hai cạnh bất kỳ lớn hơn cạnh còn lại.',
+    fields: [
+      { id: 'AB', label: 'AB', def: 5 },
+      { id: 'AC', label: 'AC', def: 4 },
+      { id: 'BC', label: 'BC', def: 6, full: true },
+    ],
+    presets: [
+      { name: 'Ví dụ: AB=5, AC=4, BC=6', values: { AB: 5, AC: 4, BC: 6 } },
+      { name: 'Tam giác 3–4–5 (thực ra là vuông)', values: { AB: 3, AC: 4, BC: 5 } },
+      { name: 'Tam giác tù: AB=2, AC=3, BC=4', values: { AB: 2, AC: 3, BC: 4 } },
+    ],
+    build(v) {
+      const B = P(0, 0), C = P(v.BC, 0);
+      const A = pointFromDistances(B, C, v.AB, v.AC, +1);
+      return { order: ['A', 'B', 'C'], points: { A, B, C } };
+    },
+    statement(v) { return 'Cho △ABC có AB = ' + fmt(v.AB) + ', AC = ' + fmt(v.AC) + ', BC = ' + fmt(v.BC) + '. Tính chu vi và diện tích △ABC.'; },
+    steps(v, m) {
+      const a = edgeLen(m, 'B', 'C'), b = edgeLen(m, 'A', 'C'), c = edgeLen(m, 'A', 'B');
+      const s = (a + b + c) / 2;
+      return [
+        'Nửa chu vi: <b>s</b> = (BC + CA + AB) / 2 = (' + fmt(a) + ' + ' + fmt(b) + ' + ' + fmt(c) + ') / 2 = <b>' + fmt(s) + '</b>.',
+        'Áp dụng công thức <b>Heron</b>: S = √[s(s−a)(s−b)(s−c)] = √[' + fmt(s) + '·' + fmt(s - a) + '·' + fmt(s - b) + '·' + fmt(s - c) + '].',
+        'Diện tích <b>S = ' + fmt(m.area) + '</b>; chu vi <b>P = ' + fmt(m.perimeter) + '</b>.',
+        'Các góc tính bằng định lý cos: cos A = (AB² + AC² − BC²) / (2·AB·AC) — xem bảng số đo góc.',
+      ];
+    },
+  },
+  tri_right_legs: {
+    group: 'Tam giác', name: '△ Tam giác vuông tại A (2 cạnh góc vuông)',
+    hint: 'Cạnh huyền BC tự động suy ra theo định lý Pythagore. Vuông tại A nên AB ⊥ AC.',
+    fields: [
+      { id: 'AB', label: 'AB (cạnh góc vuông)', def: 3 },
+      { id: 'AC', label: 'AC (cạnh góc vuông)', def: 4 },
+    ],
+    presets: [
+      { name: 'Ví dụ 3–4–5: AB=3, AC=4', values: { AB: 3, AC: 4 } },
+      { name: 'AB=6, AC=8 (huyền = 10)', values: { AB: 6, AC: 8 } },
+      { name: 'AB=5, AC=12', values: { AB: 5, AC: 12 } },
+    ],
+    build(v) {
+      return { order: ['A', 'B', 'C'], points: { A: P(0, 0), B: P(v.AB, 0), C: P(0, v.AC) } };
+    },
+    statement(v) { return 'Cho △ABC vuông tại A, AB = ' + fmt(v.AB) + ', AC = ' + fmt(v.AC) + '. Tính BC, chu vi và diện tích △ABC.'; },
+    steps(v, m) {
+      const bc = edgeLen(m, 'B', 'C');
+      return [
+        'Định lý <b>Pythagore</b> (vuông tại A): BC² = AB² + AC² = ' + fmt(v.AB) + '² + ' + fmt(v.AC) + '² = ' + fmt(bc * bc) + '.',
+        'Suy ra <b>BC = ' + fmt(bc) + '</b>.',
+        'Diện tích: S = (AB · AC) / 2 = (' + fmt(v.AB) + ' · ' + fmt(v.AC) + ') / 2 = <b>' + fmt(m.area) + '</b>.',
+        'Chu vi: P = AB + AC + BC = <b>' + fmt(m.perimeter) + '</b>.',
+      ];
+    },
+  },
+  tri_right_hyp: {
+    group: 'Tam giác', name: '△ Tam giác vuông tại A (cạnh huyền + 1 cạnh)',
+    hint: 'Nhập cạnh huyền BC và một cạnh góc vuông. Cạnh còn lại suy ra theo Pythagore: AC = √(BC² − AB²).',
+    fields: [
+      { id: 'BC', label: 'BC (cạnh huyền)', def: 10 },
+      { id: 'AB', label: 'AB (cạnh góc vuông)', def: 6 },
+    ],
+    presets: [
+      { name: 'BC=10, AB=6 (AC=8)', values: { BC: 10, AB: 6 } },
+      { name: 'BC=13, AB=5 (AC=12)', values: { BC: 13, AB: 5 } },
+    ],
+    build(v) {
+      if (!(v.BC > v.AB)) throw new Error('Cạnh huyền BC phải lớn hơn cạnh góc vuông AB. Hãy nhập lại.');
+      const AC = Math.sqrt(v.BC * v.BC - v.AB * v.AB);
+      return { order: ['A', 'B', 'C'], points: { A: P(0, 0), B: P(v.AB, 0), C: P(0, AC) } };
+    },
+    statement(v) { return 'Cho △ABC vuông tại A, BC = ' + fmt(v.BC) + ', AB = ' + fmt(v.AB) + '. Tính AC, chu vi và diện tích △ABC.'; },
+    steps(v, m) {
+      const ac = edgeLen(m, 'A', 'C');
+      return [
+        'Định lý <b>Pythagore</b>: AC² = BC² − AB² = ' + fmt(v.BC) + '² − ' + fmt(v.AB) + '² = ' + fmt(ac * ac) + '.',
+        'Suy ra <b>AC = ' + fmt(ac) + '</b>.',
+        'Diện tích S = (AB · AC) / 2 = <b>' + fmt(m.area) + '</b>; chu vi P = <b>' + fmt(m.perimeter) + '</b>.',
+      ];
+    },
+  },
+  tri_iso: {
+    group: 'Tam giác', name: '△ Tam giác cân tại A',
+    hint: 'Tam giác cân tại A: AB = AC. Nhập cạnh bên và cạnh đáy BC.',
+    fields: [
+      { id: 'AB', label: 'AB = AC (cạnh bên)', def: 5 },
+      { id: 'BC', label: 'BC (đáy)', def: 6 },
+    ],
+    presets: [
+      { name: 'AB=AC=5, BC=6', values: { AB: 5, BC: 6 } },
+      { name: 'AB=AC=10, BC=12', values: { AB: 10, BC: 12 } },
+      { name: 'AB=AC=5, BC=8', values: { AB: 5, BC: 8 } },
+    ],
+    build(v) {
+      if (!(2 * v.AB > v.BC)) throw new Error('Hai cạnh bên AB = AC phải có tổng lớn hơn đáy BC (2·AB > BC). Hãy nhập lại.');
+      const B = P(0, 0), C = P(v.BC, 0);
+      const A = pointFromDistances(B, C, v.AB, v.AB, +1);
+      return { order: ['A', 'B', 'C'], points: { A, B, C } };
+    },
+    statement(v) { return 'Cho △ABC cân tại A, AB = AC = ' + fmt(v.AB) + ', BC = ' + fmt(v.BC) + '. Tính chu vi và diện tích △ABC.'; },
+    steps(v, m) {
+      const half = v.BC / 2, h = Math.sqrt(Math.max(0, v.AB * v.AB - half * half));
+      return [
+        'Trong △ cân, đường cao từ A đồng thời là đường trung tuyến: chân đường cao chia BC thành hai phần bằng nhau, mỗi phần = BC/2 = <b>' + fmt(half) + '</b>.',
+        'Định lý Pythagore trong tam giác vuông con: chiều cao AH = √(AB² − (BC/2)²) = √(' + fmt(v.AB) + '² − ' + fmt(half) + '²) = <b>' + fmt(h) + '</b>.',
+        'Diện tích S = (BC · AH) / 2 = <b>' + fmt(m.area) + '</b>. Chu vi P = AB + AC + BC = <b>' + fmt(m.perimeter) + '</b>.',
+        'Hai góc đáy bằng nhau: ∠ABC = ∠ACB (xem bảng góc).',
+      ];
+    },
+  },
+  tri_equi: {
+    group: 'Tam giác', name: '△ Tam giác đều',
+    hint: 'Cả 3 cạnh bằng nhau, cả 3 góc đều bằng 60°.',
+    fields: [{ id: 'a', label: 'Cạnh a (AB = BC = CA)', def: 6, full: true }],
+    presets: [
+      { name: 'Cạnh a = 6', values: { a: 6 } },
+      { name: 'Cạnh a = 10', values: { a: 10 } },
+    ],
+    build(v) {
+      const B = P(0, 0), C = P(v.a, 0);
+      const A = pointFromDistances(B, C, v.a, v.a, +1);
+      return { order: ['A', 'B', 'C'], points: { A, B, C } };
+    },
+    statement(v) { return 'Cho △ABC đều, cạnh a = ' + fmt(v.a) + '. Tính chu vi và diện tích △ABC.'; },
+    steps(v, m) {
+      return [
+        '△ đều có 3 cạnh bằng nhau nên chu vi P = 3a = <b>' + fmt(m.perimeter) + '</b>.',
+        'Chiều cao h = a·√3/2 = <b>' + fmt(v.a * Math.sqrt(3) / 2) + '</b>.',
+        'Diện tích S = (a²·√3)/4 = <b>' + fmt(m.area) + '</b>. Cả ba góc đều bằng 60°.',
+      ];
+    },
+  },
+
+  /* ===== TỨ GIÁC ===== */
+  quad_rect: {
+    group: 'Tứ giác', name: '▭ Hình chữ nhật ABCD',
+    hint: 'Nhập chiều dài AB và chiều rộng AD. Bốn góc đều 90°, hai đường chéo bằng nhau.',
+    fields: [
+      { id: 'AB', label: 'AB (chiều dài)', def: 8 },
+      { id: 'AD', label: 'AD (chiều rộng)', def: 5 },
+    ],
+    presets: [
+      { name: 'AB=8, AD=5', values: { AB: 8, AD: 5 } },
+      { name: 'AB=12, AD=4', values: { AB: 12, AD: 4 } },
+    ],
+    build(v) {
+      return { order: ['A', 'B', 'C', 'D'], points: { A: P(0, 0), B: P(v.AB, 0), C: P(v.AB, v.AD), D: P(0, v.AD) } };
+    },
+    statement(v) { return 'Cho hình chữ nhật ABCD có AB = ' + fmt(v.AB) + ', AD = ' + fmt(v.AD) + '. Tính chu vi và diện tích hình chữ nhật.'; },
+    steps(v, m) {
+      const ac = Math.hypot(v.AB, v.AD);
+      return [
+        'Chu vi: P = 2(AB + AD) = 2(' + fmt(v.AB) + ' + ' + fmt(v.AD) + ') = <b>' + fmt(m.perimeter) + '</b>.',
+        'Diện tích: S = AB · AD = <b>' + fmt(m.area) + '</b>.',
+        'Đường chéo AC = √(AB² + AD²) = <b>' + fmt(ac) + '</b> (Pythagore trong △ABC vuông tại B); hai đường chéo bằng nhau.',
+      ];
+    },
+  },
+  quad_square: {
+    group: 'Tứ giác', name: '⬜ Hình vuông ABCD',
+    hint: 'Một cạnh duy nhất: cả 4 cạnh bằng nhau, 4 góc vuông.',
+    fields: [{ id: 'a', label: 'Cạnh a', def: 6, full: true }],
+    presets: [
+      { name: 'Cạnh a = 6', values: { a: 6 } },
+      { name: 'Cạnh a = 9', values: { a: 9 } },
+    ],
+    build(v) {
+      return { order: ['A', 'B', 'C', 'D'], points: { A: P(0, 0), B: P(v.a, 0), C: P(v.a, v.a), D: P(0, v.a) } };
+    },
+    statement(v) { return 'Cho hình vuông ABCD cạnh a = ' + fmt(v.a) + '. Tính chu vi và diện tích hình vuông.'; },
+    steps(v, m) {
+      return [
+        'Chu vi: P = 4a = <b>' + fmt(m.perimeter) + '</b>.',
+        'Diện tích: S = a² = <b>' + fmt(m.area) + '</b>.',
+        'Đường chéo AC = a√2 = <b>' + fmt(v.a * Math.SQRT2) + '</b>.',
+      ];
+    },
+  },
+  quad_para: {
+    group: 'Tứ giác', name: '▱ Hình bình hành ABCD',
+    hint: 'Nhập đáy AB, cạnh bên AD và góc tại A. Diện tích = đáy × cạnh bên × sin(góc A).',
+    fields: [
+      { id: 'AB', label: 'AB (đáy)', def: 7 },
+      { id: 'AD', label: 'AD (cạnh bên)', def: 4 },
+      { id: 'angA', label: '∠A (độ)', def: 60, full: true },
+    ],
+    presets: [
+      { name: 'AB=7, AD=4, ∠A=60°', values: { AB: 7, AD: 4, angA: 60 } },
+      { name: 'AB=9, AD=5, ∠A=45°', values: { AB: 9, AD: 5, angA: 45 } },
+    ],
+    parallelGroups: [[['A', 'B'], ['C', 'D']], [['A', 'D'], ['B', 'C']]],
+    build(v) {
+      const rad = v.angA * Math.PI / 180;
+      const D = P(v.AD * Math.cos(rad), v.AD * Math.sin(rad));
+      const A = P(0, 0), B = P(v.AB, 0), C = add(B, D);
+      return { order: ['A', 'B', 'C', 'D'], points: { A, B, C, D } };
+    },
+    statement(v) { return 'Cho hình bình hành ABCD có AB = ' + fmt(v.AB) + ', AD = ' + fmt(v.AD) + ', ∠BAD = ' + fmt(v.angA) + '°. Tính chu vi và diện tích hình bình hành.'; },
+    steps(v, m) {
+      const rad = v.angA * Math.PI / 180, h = v.AD * Math.sin(rad);
+      return [
+        'Hình bình hành có hai cặp cạnh đối song song và bằng nhau: AB = CD = ' + fmt(v.AB) + ', AD = BC = ' + fmt(v.AD) + '.',
+        'Chiều cao ứng với đáy AB: h = AD · sin(' + fmt(v.angA) + '°) = <b>' + fmt(h) + '</b>.',
+        'Diện tích S = AB · h = <b>' + fmt(m.area) + '</b>. Chu vi P = 2(AB + AD) = <b>' + fmt(m.perimeter) + '</b>.',
+        'Góc đối bằng nhau (∠A = ∠C), góc kề bù nhau (∠A + ∠B = 180°).',
+      ];
+    },
+  },
+  quad_rhombus_diag: {
+    group: 'Tứ giác', name: '◆ Hình thoi (biết 2 đường chéo)',
+    hint: 'Hai đường chéo vuông góc tại trung điểm của nhau. Nhập độ dài AC và BD.',
+    fields: [
+      { id: 'AC', label: 'Đường chéo AC', def: 6 },
+      { id: 'BD', label: 'Đường chéo BD', def: 8 },
+    ],
+    presets: [
+      { name: 'AC=6, BD=8 (cạnh = 5)', values: { AC: 6, BD: 8 } },
+      { name: 'AC=10, BD=10', values: { AC: 10, BD: 10 } },
+    ],
+    build(v) {
+      const A = P(-v.AC / 2, 0), C = P(v.AC / 2, 0);
+      const B = P(0, v.BD / 2), D = P(0, -v.BD / 2);
+      return { order: ['A', 'B', 'C', 'D'], points: { A, B, C, D } };
+    },
+    statement(v) { return 'Cho hình thoi ABCD có hai đường chéo AC = ' + fmt(v.AC) + ', BD = ' + fmt(v.BD) + '. Tính cạnh, chu vi và diện tích hình thoi.'; },
+    steps(v, m) {
+      const side = Math.hypot(v.AC / 2, v.BD / 2);
+      return [
+        'Hai đường chéo của hình thoi vuông góc và cắt nhau tại trung điểm: mỗi nửa đường chéo là ' + fmt(v.AC / 2) + ' và ' + fmt(v.BD / 2) + '.',
+        'Cạnh AB theo Pythagore: AB = √[(' + fmt(v.AC / 2) + ')² + (' + fmt(v.BD / 2) + ')²] = <b>' + fmt(side) + '</b> (cả 4 cạnh bằng nhau).',
+        'Diện tích S = (AC · BD) / 2 = <b>' + fmt(m.area) + '</b>. Chu vi P = 4 · cạnh = <b>' + fmt(m.perimeter) + '</b>.',
+      ];
+    },
+  },
+  quad_rhombus_side: {
+    group: 'Tứ giác', name: '◆ Hình thoi (cạnh + góc)',
+    hint: 'Nhập cạnh của hình thoi và góc tại A.',
+    fields: [
+      { id: 'a', label: 'Cạnh a', def: 5 },
+      { id: 'angA', label: '∠A (độ)', def: 60 },
+    ],
+    presets: [{ name: 'a=5, ∠A=60°', values: { a: 5, angA: 60 } }],
+    parallelGroups: [[['A', 'B'], ['C', 'D']], [['A', 'D'], ['B', 'C']]],
+    build(v) {
+      const rad = v.angA * Math.PI / 180;
+      const D = P(v.a * Math.cos(rad), v.a * Math.sin(rad));
+      const A = P(0, 0), B = P(v.a, 0), C = add(B, D);
+      return { order: ['A', 'B', 'C', 'D'], points: { A, B, C, D } };
+    },
+    statement(v) { return 'Cho hình thoi ABCD cạnh a = ' + fmt(v.a) + ', ∠BAD = ' + fmt(v.angA) + '°. Tính chu vi và diện tích hình thoi.'; },
+    steps(v, m) {
+      const rad = v.angA * Math.PI / 180;
+      return [
+        'Hình thoi là hình bình hành có 4 cạnh bằng nhau: chu vi P = 4a = <b>' + fmt(m.perimeter) + '</b>.',
+        'Diện tích S = a² · sin(∠A) = <b>' + fmt(m.area) + '</b>.',
+      ];
+    },
+  },
+  quad_trap: {
+    group: 'Tứ giác', name: '⏢ Hình thang cân ABCD',
+    hint: 'AB ∥ CD, hai cạnh bên AD = BC bằng nhau. Đáy lớn CD phải lớn hơn đáy nhỏ AB.',
+    fields: [
+      { id: 'DC', label: 'Đáy lớn DC', def: 10 },
+      { id: 'AB', label: 'Đáy nhỏ AB', def: 6 },
+      { id: 'AD', label: 'Cạnh bên AD = BC', def: 5, full: true },
+    ],
+    presets: [
+      { name: 'DC=10, AB=6, AD=5', values: { DC: 10, AB: 6, AD: 5 } },
+      { name: 'DC=12, AB=8, AD=6', values: { DC: 12, AB: 8, AD: 6 } },
+    ],
+    parallelGroups: [[['A', 'B'], ['C', 'D']]],
+    build(v) {
+      if (!(v.DC > v.AB)) throw new Error('Đáy lớn DC phải lớn hơn đáy nhỏ AB. Hãy nhập lại.');
+      const off = (v.DC - v.AB) / 2;
+      if (!(v.AD > off)) throw new Error('Cạnh bên AD phải lớn hơn (DC − AB)/2 = ' + fmt(off) + ', nếu không chiều cao không tồn tại. Hãy nhập lại.');
+      const h = Math.sqrt(v.AD * v.AD - off * off);
+      const A = P(off, h), B = P(off + v.AB, h);
+      const C = P(v.DC, 0), D = P(0, 0);
+      // thứ tự nối: A → B → C → D (đáy nhỏ trên, đáy lớn dưới)
+      return { order: ['A', 'B', 'C', 'D'], points: { A, B, C, D } };
+    },
+    statement(v) { return 'Cho hình thang cân ABCD (AB ∥ CD), đáy lớn DC = ' + fmt(v.DC) + ', đáy nhỏ AB = ' + fmt(v.AB) + ', cạnh bên AD = BC = ' + fmt(v.AD) + '. Tính chu vi và diện tích hình thang.'; },
+    steps(v, m) {
+      const off = (v.DC - v.AB) / 2, h = Math.sqrt(Math.max(0, v.AD * v.AD - off * off));
+      return [
+        'Phần đáy thừa mỗi bên: (DC − AB)/2 = (' + fmt(v.DC) + ' − ' + fmt(v.AB) + ')/2 = <b>' + fmt(off) + '</b>.',
+        'Chiều cao theo Pythagore: h = √(AD² − ' + fmt(off) + '²) = <b>' + fmt(h) + '</b>.',
+        'Diện tích S = ((AB + DC) / 2) · h = <b>' + fmt(m.area) + '</b>. Chu vi P = AB + DC + 2·AD = <b>' + fmt(m.perimeter) + '</b>.',
+      ];
+    },
+  },
+  quad_trap_general: {
+    group: 'Tứ giác', name: '⏢ Hình thang ABCD (AB ∥ CD)',
+    hint: 'Hình thang thường: nhập đáy lớn DC, đáy nhỏ AB và hai cạnh bên AD, BC. Chiều cao tự suy ra từ hai cạnh bên.',
+    fields: [
+      { id: 'DC', label: 'Đáy lớn DC', def: 10 },
+      { id: 'AB', label: 'Đáy nhỏ AB', def: 6 },
+      { id: 'AD', label: 'Cạnh bên AD (trái)', def: 5 },
+      { id: 'BC', label: 'Cạnh bên BC (phải)', def: 6 },
+    ],
+    presets: [
+      { name: 'DC=10, AB=6, AD=5, BC=6', values: { DC: 10, AB: 6, AD: 5, BC: 6 } },
+      { name: 'Thang cân đặc biệt: AD=BC=5', values: { DC: 10, AB: 6, AD: 5, BC: 5 } },
+      { name: 'DC=12, AB=5, AD=6, BC=4', values: { DC: 12, AB: 5, AD: 6, BC: 4 } },
+    ],
+    parallelGroups: [[['A', 'B'], ['C', 'D']]],
+    build(v) {
+      if (!(v.DC > v.AB)) throw new Error('Hãy nhập DC là đáy lớn (DC > AB) cho dạng này (đáy nhỏ AB nằm phía trên). Nếu đáy bằng nhau thì đó là hình bình hành.');
+      const diff = v.DC - v.AB;
+      const x = (v.AD * v.AD - v.BC * v.BC + diff * diff) / (2 * diff);
+      const h2 = v.AD * v.AD - x * x;
+      if (!(h2 > 1e-9)) throw new Error('Các cạnh bên AD, BC không tạo được hình thang với hai đáy này. Hãy thử tăng cạnh bên hoặc giảm hiệu hai đáy.');
+      const h = Math.sqrt(h2);
+      const A = P(x, h), B = P(x + v.AB, h);
+      const C = P(v.DC, 0), D = P(0, 0);
+      return { order: ['A', 'B', 'C', 'D'], points: { A, B, C, D } };
+    },
+    statement(v) { return 'Cho hình thang ABCD (AB ∥ CD) có đáy lớn DC = ' + fmt(v.DC) + ', đáy nhỏ AB = ' + fmt(v.AB) + ', cạnh bên AD = ' + fmt(v.AD) + ', BC = ' + fmt(v.BC) + '. Tính chu vi và diện tích hình thang.'; },
+    steps(v, m) {
+      const diff = v.DC - v.AB;
+      const x = (v.AD * v.AD - v.BC * v.BC + diff * diff) / (2 * diff);
+      const h = Math.sqrt(Math.max(0, v.AD * v.AD - x * x));
+      return [
+        'Kẻ đường cao AH xuống đáy DC (H thuộc DC). Đặt DH = x. Theo Pythagore: AD² = x² + h² và BC² = (DC − AB − x)² + h².',
+        'Trừ hai đẳng thức: x = (AD² − BC² + (DC − AB)²) / 2(DC − AB) = <b>' + fmt(x) + '</b>.',
+        'Chiều cao h = √(AD² − x²) = <b>' + fmt(h) + '</b>.',
+        'Diện tích S = ((AB + DC)/2) · h = <b>' + fmt(m.area) + '</b>. Chu vi P = AB + BC + CD + DA = <b>' + fmt(m.perimeter) + '</b>.',
+      ];
+    },
+  },
+  quad_general: {
+    group: 'Tứ giác', name: '⬟ Tứ giác lồi ABCD (4 cạnh + đường chéo)',
+    hint: 'Tứ giác được chia bởi đường chéo AC thành hai tam giác ABC và ADC — nhập 4 cạnh và đường chéo AC để dựng hình.',
+    fields: [
+      { id: 'AB', label: 'AB', def: 5 }, { id: 'BC', label: 'BC', def: 4 },
+      { id: 'CD', label: 'CD', def: 6 }, { id: 'DA', label: 'DA', def: 5 },
+      { id: 'AC', label: 'AC (đường chéo)', def: 6, full: true },
+    ],
+    presets: [
+      { name: 'AB=5, BC=4, CD=6, DA=5, AC=6', values: { AB: 5, BC: 4, CD: 6, DA: 5, AC: 6 } },
+      { name: 'AB=6, BC=6, CD=8, DA=8, AC=10', values: { AB: 6, BC: 6, CD: 8, DA: 8, AC: 10 } },
+    ],
+    build(v) {
+      const A = P(0, 0), C = P(v.AC, 0);
+      const B = pointFromDistances(A, C, v.AB, v.BC, +1, '△ABC không dựng được: kiểm tra AB, BC, AC (tổng hai cạnh bất kỳ phải lớn hơn cạnh còn lại).');
+      const D = pointFromDistances(A, C, v.DA, v.CD, -1, '△ADC không dựng được: kiểm tra DA, CD, AC (tổng hai cạnh bất kỳ phải lớn hơn cạnh còn lại).');
+      return { order: ['A', 'B', 'C', 'D'], points: { A, B, C, D } };
+    },
+    statement(v) { return 'Cho tứ giác lồi ABCD có AB = ' + fmt(v.AB) + ', BC = ' + fmt(v.BC) + ', CD = ' + fmt(v.CD) + ', DA = ' + fmt(v.DA) + ', đường chéo AC = ' + fmt(v.AC) + '. Tính chu vi tứ giác.'; },
+    steps(v, m) {
+      return [
+        'Vẽ đường chéo AC, chia tứ giác thành △ABC (AB=' + fmt(v.AB) + ', BC=' + fmt(v.BC) + ', AC=' + fmt(v.AC) + ') và △ADC (AD=' + fmt(v.DA) + ', DC=' + fmt(v.CD) + ', AC=' + fmt(v.AC) + ').',
+        'Diện tích từng tam giác con tính bằng công thức Heron — cộng lại được diện tích tứ giác S = <b>' + fmt(m.area) + '</b>.',
+        'Chu vi tứ giác P = AB + BC + CD + DA = <b>' + fmt(m.perimeter) + '</b> (đường chéo AC không tính vào chu vi).',
+      ];
+    },
+  },
+};
+
+/* =====================================================================
+   LỚP 11 · HÌNH HỌC KHÔNG GIAN (3D)
+   Mỗi khối: verts (đỉnh thật), faces (các mặt), edges, baseFaces,
+   segments (đoạn phụ: chiều cao/hình chiếu/trung tuyến), angleMarks
+   (góc đặc trưng cần vẽ cung), aux (điểm phụ O, M, H...).
+   ===================================================================== */
+const PRIME2 = { A1: 'A′', B1: 'B′', C1: 'C′', D1: 'D′' };
+Object.assign(SHAPE_DEFS, {
+
+  pyr3: {
+    group: 'Lớp 11 · Không gian', solid3D: true, typeName: 'Chóp tam giác đều',
+    name: 'Chóp tam giác đều S.ABC',
+    theory: [
+      'Định nghĩa chóp đều: chân đường cao trùng tâm đáy, nên <b>SO ⊥ (ABC)</b> trong đó O là tâm của △ABC.',
+      'OA = OB = OC (tâm tam giác đều) nên ba tam giác SOA, SOB, SOC bằng nhau theo Pythagore — suy ra <b>SA = SB = SC</b>, các mặt bên là tam giác cân bằng nhau.',
+      'M là trung điểm BC: SB = SC ⇒ <b>SM ⊥ BC</b> (trung tuyến tam giác cân); OB = OC ⇒ <b>OM ⊥ BC</b>. Hai đường cùng vuông góc BC tại M nên <b>∠SMO là góc phẳng nhị diện</b> của (SBC) và (ABC).',
+      'Góc giữa SA và (ABC): hình chiếu của SA xuống đáy là AO nên góc cần tìm là <b>∠SAO</b>, xét trong tam giác vuông SOA.',
+    ],
+    hint: 'Đáy ABC là tam giác đều cạnh a, S chiếu xuống tâm O của đáy (SO là chiều cao).',
+    fields: [
+      { id: 'a', label: 'Cạnh đáy a (AB = BC = CA)', def: 6 },
+      { id: 'h', label: 'Chiều cao SO = h', def: 5 },
+    ],
+    presets: [
+      { name: 'a=6, SO=5', values: { a: 6, h: 5 } },
+      { name: 'a=10, SO=8', values: { a: 10, h: 8 } },
+    ],
+    build(v) {
+      const R = v.a / Math.sqrt(3);
+      const A = P(0, R, 0), B = P(-v.a / 2, -R / 2, 0), C = P(v.a / 2, -R / 2, 0);
+      const S = P(0, 0, v.h), O = P(0, 0, 0), M = P(0, -R / 2, 0);
+      return {
+        order: [], verts: ['S', 'A', 'B', 'C'], aux: ['O', 'M'],
+        points: { S, A, B, C, O, M },
+        faces: [['A', 'B', 'C'], ['S', 'A', 'B'], ['S', 'B', 'C'], ['S', 'C', 'A']],
+        baseFaces: [['A', 'B', 'C']],
+        edges: [['A', 'B'], ['B', 'C'], ['C', 'A'], ['S', 'A'], ['S', 'B'], ['S', 'C']],
+        segments: [
+          { a: 'S', b: 'O', kind: 'height', label: 'SO' },
+          { a: 'S', b: 'M', kind: 'median' },
+          { a: 'A', b: 'O', kind: 'proj' },
+          { a: 'M', b: 'O', kind: 'proj' },
+        ],
+        angleMarks: [
+          { vertex: 'A', a: 'S', b: 'O', label: '∠SAO' },
+          { vertex: 'M', a: 'S', b: 'O', label: '∠SMO' },
+        ],
+        labelEdges: [['B', 'C'], ['S', 'A']],
+      };
+    },
+    statement(v) { return 'Cho hình chóp tam giác đều S.ABC có cạnh đáy a = ' + fmt(v.a) + ', chiều cao SO = ' + fmt(v.h) + ' (O là tâm của △ABC). Tính thể tích, diện tích xung quanh, diện tích toàn phần và góc giữa SA với mặt phẳng (ABC).'; },
+    steps(v, m) {
+      const OA = v.a / Math.sqrt(3), OM = v.a / (2 * Math.sqrt(3));
+      const SA = edgeLen(m, 'S', 'A'), SM = Math.sqrt(v.h * v.h + OM * OM);
+      return [
+        'Đáy là tam giác đều: S<sub>ABC</sub> = a²√3/4 = <b>' + fmt(m.baseArea) + '</b>. Bán kính đường tròn ngoại tiếp đáy OA = a√3/3 = <b>' + fmt(OA) + '</b>.',
+        'Cạnh bên theo Pythagore trong △SOA vuông tại O: SA = √(SO² + OA²) = <b>' + fmt(SA) + '</b> (SA = SB = SC).',
+        'Trung đoạn SM (M là trung điểm BC): SM = √(SO² + OM²) = <b>' + fmt(SM) + '</b>, với OM = a√3/6 = ' + fmt(OM) + '.',
+        'Diện tích xung quanh S<sub>xq</sub> = 3 · (1/2 · a · SM) = <b>' + fmt(m.lateralArea) + '</b>; diện tích toàn phần = <b>' + fmt(m.totalArea) + '</b>.',
+        'Thể tích V = (1/3) · S<sub>ABC</sub> · SO = <b>' + fmt(m.volume) + '</b>.',
+        'Góc giữa SA và đáy (ABC) là ∠SAO (hình chiếu của SA xuống đáy là AO): tan∠SAO = SO/OA → ∠SAO ≈ <b>' + fmt(m.angles3[0].deg) + '°</b>.',
+      ];
+    },
+    proofs(v) {
+      const OM = v.a / (2 * Math.sqrt(3));
+      return [
+        {
+          title: 'Chứng minh: SO ⊥ (ABC) và SA = SB = SC',
+          items: [
+            'Theo định nghĩa hình chóp đều, đường cao SO vuông góc với mặt phẳng đáy (ABC), trong đó O là tâm của tam giác đều ABC.',
+            'Vì O là tâm △ABC nên OA = OB = OC.',
+            'Ba tam giác SOA, SOB, SOC đều vuông tại O và có hai cạnh góc vuông tương ứng bằng nhau (SO chung, OA = OB = OC) nên bằng nhau theo trường hợp cạnh–góc–cạnh.',
+            'Suy ra SA = SB = SC: các cạnh bên bằng nhau, các mặt bên là tam giác cân bằng nhau tại S.',
+          ],
+        },
+        {
+          title: 'Chứng minh: góc phẳng nhị diện của (SBC) với (ABC) là ∠SMO',
+          items: [
+            'Gọi M là trung điểm BC. Vì SB = SC và MB = MC nên SM là trung tuyến của tam giác cân SBC, suy ra SM ⊥ BC.',
+            'Vì OB = OC và MB = MC nên OM cũng là trung tuyến của tam giác cân OBC, suy ra OM ⊥ BC.',
+            'Vậy ∠SMO là góc phẳng nhị diện tuyến tính của nhị diện tạo bởi (SBC) và (ABC); tan∠SMO = SO/OM với OM = ' + fmt(OM) + ' nên ∠SMO ≈ ' + fmt(Math.atan(v.h / OM) * 180 / Math.PI) + '°.',
+          ],
+        },
+      ];
+    },
+    extra3D(shape, m) {
+      return [
+        'Cạnh bên SA = SB = SC = <b>' + fmt(edgeLen(m, 'S', 'A')) + '</b>',
+        'Trung đoạn SM = <b>' + fmt(dist(shape.points.S, shape.points.M)) + '</b>',
+        'Diện tích xung quanh = <b>' + fmt(m.lateralArea) + '</b>',
+      ].concat(faceAreaLines(shape, m));
+    },
+  },
+
+  pyr4: {
+    group: 'Lớp 11 · Không gian', solid3D: true, typeName: 'Chóp tứ giác đều',
+    name: 'Chóp tứ giác đều S.ABCD',
+    theory: [
+      'Chân đường cao là tâm O của hình vuông (giao hai đường chéo) nên <b>SO ⊥ (ABCD)</b> và OA = OB = OC = OD.',
+      'Bốn tam giác SOA, SOB, SOC, SOD bằng nhau nên <b>SA = SB = SC = SD</b>; bốn mặt bên là tam giác cân bằng nhau.',
+      'M là trung điểm AB: SA = SB ⇒ <b>SM ⊥ AB</b>; OA = OB ⇒ <b>OM ⊥ AB</b> — nên <b>∠SMO là góc phẳng nhị diện</b> của (SAB) và (ABCD) (giao tuyến AB).',
+      'Góc giữa SA và đáy bằng <b>∠SAO</b> vì AO là hình chiếu của SA xuống (ABCD).',
+    ],
+    hint: 'Đáy ABCD là hình vuông cạnh a, S chiếu xuống tâm O (giao hai đường chéo), SO là chiều cao.',
+    fields: [
+      { id: 'a', label: 'Cạnh đáy a (hình vuông)', def: 6 },
+      { id: 'h', label: 'Chiều cao SO = h', def: 5 },
+    ],
+    presets: [
+      { name: 'a=6, SO=5', values: { a: 6, h: 5 } },
+      { name: 'a=8, SO=6 (SA là cạnh 3D đẹp)', values: { a: 8, h: 6 } },
+    ],
+    build(v) {
+      const t = v.a / 2;
+      const A = P(-t, -t, 0), B = P(t, -t, 0), C = P(t, t, 0), D = P(-t, t, 0);
+      const S = P(0, 0, v.h), O = P(0, 0, 0), M = P(0, -t, 0);
+      return {
+        order: [], verts: ['S', 'A', 'B', 'C', 'D'], aux: ['O', 'M'],
+        points: { S, A, B, C, D, O, M },
+        faces: [['A', 'B', 'C', 'D'], ['S', 'A', 'B'], ['S', 'B', 'C'], ['S', 'C', 'D'], ['S', 'D', 'A']],
+        baseFaces: [['A', 'B', 'C', 'D']],
+        edges: [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A'], ['S', 'A'], ['S', 'B'], ['S', 'C'], ['S', 'D']],
+        segments: [
+          { a: 'S', b: 'O', kind: 'height', label: 'SO' },
+          { a: 'S', b: 'M', kind: 'median' },
+          { a: 'A', b: 'O', kind: 'proj' },
+          { a: 'M', b: 'O', kind: 'proj' },
+        ],
+        angleMarks: [
+          { vertex: 'A', a: 'S', b: 'O', label: '∠SAO' },
+          { vertex: 'M', a: 'S', b: 'O', label: '∠SMO' },
+        ],
+        labelEdges: [['A', 'B'], ['S', 'A']],
+      };
+    },
+    statement(v) { return 'Cho hình chóp tứ giác đều S.ABCD có cạnh đáy a = ' + fmt(v.a) + ', chiều cao SO = ' + fmt(v.h) + ' (O là tâm hình vuông ABCD). Tính thể tích, diện tích xung quanh và góc giữa SA với mặt phẳng (ABCD).'; },
+    steps(v, m) {
+      const AO = v.a * Math.SQRT2 / 2, OM = v.a / 2;
+      const SA = edgeLen(m, 'S', 'A'), SM = Math.sqrt(v.h * v.h + OM * OM);
+      return [
+        'Đáy là hình vuông: S<sub>ABCD</sub> = a² = <b>' + fmt(m.baseArea) + '</b>. Nửa đường chéo đáy AO = a√2/2 = <b>' + fmt(AO) + '</b>.',
+        'Cạnh bên SA = √(SO² + AO²) = <b>' + fmt(SA) + '</b> (SA = SB = SC = SD).',
+        'Trung đoạn ứng với cạnh đáy AB: SM = √(SO² + OM²) = <b>' + fmt(SM) + '</b> (OM = a/2 = ' + fmt(OM) + ', M là trung điểm AB).',
+        'Diện tích xung quanh S<sub>xq</sub> = 4 · (1/2 · a · SM) = <b>' + fmt(m.lateralArea) + '</b>; toàn phần = <b>' + fmt(m.totalArea) + '</b>.',
+        'Thể tích V = (1/3) · S<sub>đáy</sub> · SO = <b>' + fmt(m.volume) + '</b>.',
+        'Góc giữa SA và đáy là ∠SAO: tan∠SAO = SO/AO → ∠SAO ≈ <b>' + fmt(m.angles3[0].deg) + '°</b>.',
+      ];
+    },
+    proofs(v) {
+      return [
+        {
+          title: 'Chứng minh: SO ⊥ (ABCD) và SA = SB = SC = SD',
+          items: [
+            'Định nghĩa hình chóp đều: chân đường cao trùng tâm đáy. Ở đây O là giao điểm hai đường chéo của hình vuông nên OA = OB = OC = OD và SO ⊥ (ABCD).',
+            'Bốn tam giác SOA, SOB, SOC, SOD đều vuông tại O, có SO chung và OA = OB = OC = OD nên bằng nhau.',
+            'Suy ra SA = SB = SC = SD; bốn mặt bên là bốn tam giác cân bằng nhau.',
+          ],
+        },
+        {
+          title: 'Chứng minh: góc giữa (SAB) và (ABCD) là ∠SMO',
+          items: [
+            'M là trung điểm AB. Vì SA = SB nên SM ⊥ AB (trung tuyến của tam giác cân SAB).',
+            'Vì OA = OB nên OM ⊥ AB (OM là một nửa đường chéo hướng xuống trung điểm AB trong hình vuông).',
+            'Đường thẳng AB thuộc giao tuyến của hai mặt phẳng (SAB) ∩ (ABCD), hai đường SM, OM cùng vuông góc với AB tại M nên ∠SMO là góc phẳng nhị diện tuyến tính cần tìm.',
+          ],
+        },
+      ];
+    },
+    extra3D(shape, m) {
+      return [
+        'Cạnh bên SA = SB = SC = SD = <b>' + fmt(edgeLen(m, 'S', 'A')) + '</b>',
+        'Trung đoạn SM = <b>' + fmt(dist(shape.points.S, shape.points.M)) + '</b>',
+        'Diện tích xung quanh = <b>' + fmt(m.lateralArea) + '</b>',
+      ].concat(faceAreaLines(shape, m));
+    },
+  },
+
+  pyr_para: {
+    group: 'Lớp 11 · Không gian', solid3D: true, typeName: 'Chóp đáy bình hành',
+    name: 'Chóp S.ABCD đáy hình bình hành (tâm O)',
+    hint: 'Đáy ABCD là hình bình hành tâm O (giao hai đường chéo), SO là chiều cao. Dạng bài kinh điển về hình chiếu song song: chiếu O lên (SAD) theo phương SB được trung điểm của SD.',
+    fields: [
+      { id: 'AB', label: 'AB', def: 6 },
+      { id: 'AD', label: 'AD', def: 4 },
+      { id: 'angA', label: '∠BAD (độ)', def: 60 },
+      { id: 'h', label: 'Chiều cao SO = h', def: 5, full: true },
+    ],
+    presets: [
+      { name: 'Không số đo (hình cấu hình): AB=6, AD=4, ∠A=60°, SO=5', values: { AB: 6, AD: 4, angA: 60, h: 5 } },
+      { name: 'AB=8, AD=5, ∠A=45°, SO=6', values: { AB: 8, AD: 5, angA: 45, h: 6 } },
+    ],
+    build(v) {
+      const rad = v.angA * Math.PI / 180;
+      const A = P(0, 0, 0), B = P(v.AB, 0, 0);
+      const D = P(v.AD * Math.cos(rad), v.AD * Math.sin(rad), 0);
+      const C = add(B, D);
+      const O = mul(add(A, C), 0.5);
+      const S = P(O.x, O.y, v.h);
+      const M = mul(add(S, D), 0.5); // trung điểm SD — hình chiếu của O lên (SAD) theo phương SB
+      return {
+        order: [], verts: ['S', 'A', 'B', 'C', 'D'], aux: ['O', 'M'],
+        points: { S, A, B, C, D, O, M },
+        faces: [['A', 'B', 'C', 'D'], ['S', 'A', 'B'], ['S', 'B', 'C'], ['S', 'C', 'D'], ['S', 'D', 'A']],
+        baseFaces: [['A', 'B', 'C', 'D']],
+        edges: [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A'], ['S', 'A'], ['S', 'B'], ['S', 'C'], ['S', 'D']],
+        segments: [
+          { a: 'S', b: 'O', kind: 'height', label: 'SO' },
+          { a: 'O', b: 'M', kind: 'median', label: 'OM' },
+        ],
+        angleMarks: [],
+        labelEdges: [['A', 'B'], ['A', 'D']],
+      };
+    },
+    statement(v, m, schematic) { return schematic ? 'Cho hình chóp S.ABCD có đáy ABCD là hình bình hành tâm O. Hình chiếu song song của O lên (SAD) theo phương của đường thẳng SB là điểm nào?' : 'Cho hình chóp S.ABCD có đáy ABCD là hình bình hành tâm O, AB = ' + fmt(v.AB) + ', AD = ' + fmt(v.AD) + ', ∠BAD = ' + fmt(v.angA) + '°, chiều cao SO = ' + fmt(v.h) + '. Tính thể tích hình chóp. Hình chiếu song song của O lên (SAD) theo phương SB là điểm nào?'; },
+    steps(v, m, schematic) {
+      if (schematic) {
+        return [
+          'Đề không có số đo: chỉ cần dựng đúng quan hệ hình học — O là tâm hình bình hành (trung điểm AC, BD), cần tìm giao điểm của đường thẳng qua O song song SB với mặt phẳng (SAD).',
+          'Đáp án: <b>trung điểm của SD</b> (điểm M trên hình). Lý do: trong △SBD, OM là đường trung bình nên OM ∥ SB; mà M ∈ SD ⊂ (SAD).',
+          'Chi tiết chứng minh ở khối 🔍 bên dưới — không cần bất kỳ độ dài hay thể tích nào.',
+        ];
+      }
+      const rad = v.angA * Math.PI / 180;
+      const sBase = v.AB * v.AD * Math.sin(rad);
+      return [
+        'Đáy là hình bình hành: S<sub>ABCD</sub> = AB·AD·sin(∠BAD) = <b>' + fmt(sBase) + '</b>.',
+        'Thể tích V = (1/3)·S<sub>đáy</sub>·SO = <b>' + fmt(m.volume) + '</b>. (Các mặt bên không bằng nhau như chóp đều; diện tích xung quanh = <b>' + fmt(m.lateralArea) + '</b>, toàn phần = <b>' + fmt(m.totalArea) + '</b>.)',
+        'Về hình chiếu: đáp án là <b>trung điểm của SD</b> — điểm M đã đánh dấu trên hình (chứng minh ở khối bên dưới). Bài này không cần số đo, chỉ cần quan hệ trung điểm trong tam giác SBD.',
+      ];
+    },
+    proofs(v, m, schematic) {
+      return [
+        {
+          title: 'Chứng minh: hình chiếu song song của O lên (SAD) theo phương SB là trung điểm của SD',
+          items: [
+            'O là tâm hình bình hành ABCD nên O là trung điểm của đường chéo BD (và của AC).',
+            'Gọi M là trung điểm của SD. Trong tam giác SBD, O là trung điểm BD và M là trung điểm SD nên OM là đường trung bình: OM ∥ SB.',
+            'Đường thẳng qua O song song với SB chính là đường thẳng OM. Vì M ∈ SD nên M thuộc mặt phẳng (SAD), đồng thời M thuộc đường thẳng OM.',
+            'Đường thẳng OM cắt mặt phẳng (SAD) tại đúng một điểm M (nó không nằm trong (SAD) vì O không thuộc (SAD)), nên hình chiếu song song của O lên (SAD) theo phương SB là M — trung điểm của SD.',
+          ],
+        },
+        {
+          title: 'Chứng minh phụ: OM = SB/2',
+          items: [
+            schematic ? 'Vì OM là đường trung bình của △SBD nên OM = SB/2 (đẳng thức quan hệ, không cần số đo cụ thể).' : 'Vì OM là đường trung bình của △SBD nên OM = SB/2 = ' + fmt(edgeLen(m, 'S', 'B') / 2) + '.',
+            'Nhận xét: với phương chiếu là SC thay vì SB, lập luận tương tự trong △SAC (O là trung điểm AC, N là trung điểm SA nên ON ∥ SC, N ∈ SA ⊂ (SAD)) cho hình chiếu của O lên (SAD) là trung điểm của SA.',
+          ],
+        },
+      ];
+    },
+    extra3D(shape, m) {
+      return [
+        'O là trung điểm AC và BD (tâm hình bình hành)',
+        'M (trung điểm SD) = hình chiếu song song của O lên (SAD) theo phương SB',
+        'OM = <b>' + fmt(dist(shape.points.O, shape.points.M)) + '</b> = SB/2 = <b>' + fmt(edgeLen(m, 'S', 'B') / 2) + '</b>',
+      ].concat(faceAreaLines(shape, m));
+    },
+  },
+
+  frustum3: {
+    group: 'Lớp 11 · Không gian', solid3D: true, typeName: 'Chóp cụt đều',
+    name: 'Hình chóp cụt đều (đáy tam giác)',
+    theory: [
+      'Định lý Thales trong các mặt bên (SAB), (SBC), (SCA): các cạnh bên bị cắt theo cùng một tỉ số nên <b>A′B′ ∥ AB</b>, <b>B′C′ ∥ BC</b>, <b>C′A′ ∥ CA</b>.',
+      'Hai đường thẳng cắt nhau của (A′B′C′) lần lượt song song với hai đường thẳng cắt nhau của (ABC) nên <b>(A′B′C′) ∥ (ABC)</b> (dấu hiệu song song hai mặt phẳng).',
+      'Thể tích hình chóp cụt là hiệu thể tích hai hình chóp đồng dạng — tỉ số thể tích bằng lập phương tỉ số đồng dạng — nên mọi kết luận về thể tích đều quy về tỉ số a′/a, không cần số đo tuyệt đối.',
+    ],
+    hint: 'Cắt hình chóp tam giác đều bằng mặt phẳng song song đáy: đáy lớn ABC cạnh a, đáy nhỏ A′B′C′ cạnh a′, chiều cao OO′ = h.',
+    fields: [
+      { id: 'a', label: 'Cạnh đáy lớn a', def: 9 },
+      { id: 'a1', label: 'Cạnh đáy nhỏ a′', def: 6 },
+      { id: 'h', label: 'Chiều cao OO′ = h', def: 4, full: true },
+    ],
+    presets: [
+      { name: 'a=9, a′=6, h=4', values: { a: 9, a1: 6, h: 4 } },
+      { name: 'a=12, a′=8, h=6', values: { a: 12, a1: 8, h: 6 } },
+    ],
+    build(v) {
+      if (!(v.a1 > 0 && v.a1 < v.a)) throw new Error('Cạnh đáy nhỏ a′ phải nhỏ hơn cạnh đáy lớn a (và lớn hơn 0). Hãy nhập lại.');
+      const R = v.a / Math.sqrt(3), R1 = v.a1 / Math.sqrt(3), h = v.h;
+      const A = P(0, R, 0), B = P(-v.a / 2, -R / 2, 0), C = P(v.a / 2, -R / 2, 0);
+      const A1 = P(0, R1, h), B1 = P(-v.a1 / 2, -R1 / 2, h), C1 = P(v.a1 / 2, -R1 / 2, h);
+      const O = P(0, 0, 0), O1 = P(0, 0, h), Pp = P(0, R1, 0);
+      return {
+        order: [], verts: ['A', 'B', 'C', 'A1', 'B1', 'C1'], aux: ['O', 'O1', 'P'], display: PRIME2,
+        points: { A, B, C, A1, B1, C1, O, O1, P: Pp },
+        faces: [['A', 'B', 'C'], ['A1', 'B1', 'C1'], ['A', 'B', 'B1', 'A1'], ['B', 'C', 'C1', 'B1'], ['C', 'A', 'A1', 'C1']],
+        baseFaces: [['A', 'B', 'C'], ['A1', 'B1', 'C1']],
+        edges: [['A', 'B'], ['B', 'C'], ['C', 'A'], ['A1', 'B1'], ['B1', 'C1'], ['C1', 'A1'], ['A', 'A1'], ['B', 'B1'], ['C', 'C1']],
+        segments: [
+          { a: 'O', b: 'O1', kind: 'height', label: 'OO′' },
+          { a: 'A', b: 'P', kind: 'proj' },
+        ],
+        angleMarks: [{ vertex: 'A', a: 'A1', b: 'P', label: '∠A′AP' }],
+        labelEdges: [['A', 'B'], ['A', 'A1']],
+      };
+    },
+    statement(v) { return 'Cho hình chóp cụt đều ABC.A′B′C′ có đáy lớn ABC cạnh a = ' + fmt(v.a) + ', đáy nhỏ A′B′C′ cạnh a′ = ' + fmt(v.a1) + ', chiều cao OO′ = ' + fmt(v.h) + ' (O, O′ là tâm hai đáy). Tính thể tích, diện tích xung quanh và góc giữa cạnh bên AA′ với mặt đáy.'; },
+    steps(v, m) {
+      const B = v.a * v.a * Math.sqrt(3) / 4, B1 = v.a1 * v.a1 * Math.sqrt(3) / 4;
+      const st = edgeLen(m, 'A', 'A1');
+      return [
+        'Diện tích hai đáy: S<sub>ABC</sub> = a²√3/4 = <b>' + fmt(B) + '</b>; S<sub>A′B′C′</sub> = a′²√3/4 = <b>' + fmt(B1) + '</b>.',
+        'Thể tích hình chóp cụt: V = (h/3)(S + S′ + √(S·S′)) = <b>' + fmt(m.volume) + '</b> (√(S·S′) = ' + fmt(Math.sqrt(B * B1)) + ').',
+        'Cạnh bên AA′ = <b>' + fmt(st) + '</b>. Mỗi mặt bên là hình thang cân (hai đáy a, a′): diện tích một mặt bên = <b>' + fmt(faceAreaOf(m, ['A', 'B', 'B1', 'A1'])) + '</b>, suy ra đường cao trong mặt bên (trung đoạn) = 2·S<sub>mặt</sub>/(a + a′) = <b>' + fmt(faceAreaOf(m, ['A', 'B', 'B1', 'A1']) * 2 / (v.a + v.a1)) + '</b>.',
+        'Diện tích xung quanh S<sub>xq</sub> = 3 · S<sub>mặt bên</sub> = <b>' + fmt(m.lateralArea) + '</b>; toàn phần = <b>' + fmt(m.totalArea) + '</b>.',
+        'Góc giữa cạnh bên AA′ và mặt đáy là ∠A′AP (P là hình chiếu của A′ xuống đáy), ≈ <b>' + fmt(m.angles3[0].deg) + '°</b>.',
+      ];
+    },
+    proofs(v, m) {
+      const k = v.a1 / v.a;
+      const H = v.h * v.a / (v.a - v.a1);
+      const B = v.a * v.a * Math.sqrt(3) / 4, B1 = v.a1 * v.a1 * Math.sqrt(3) / 4;
+      return [
+        {
+          title: 'Chứng minh: (A′B′C′) ∥ (ABC)',
+          items: [
+            'Mặt phẳng cắt hình chóp song song với đáy nên tỉ lệ trên các cạnh bên bằng nhau: SA′/SA = SB′/SB = SC′/SC = a′/a = ' + fmt(k) + '.',
+            'Trong mặt (SAB), định lý Thales đảo cho A′B′ ∥ AB; tương tự B′C′ ∥ BC.',
+            'Hai đường thẳng cắt nhau A′B′, B′C′ của mặt (A′B′C′) lần lượt song song với AB, BC của (ABC) nên (A′B′C′) ∥ (ABC).',
+          ],
+        },
+        {
+          title: 'Chứng minh công thức thể tích qua hiệu hai hình chóp',
+          items: [
+            'Gọi H là chiều cao hình chóp đầy S.ABC. Vì tỉ lệ a′/a = ' + fmt(k) + ' nên H − h = H·(a′/a), suy ra H = h·a/(a − a′) = <b>' + fmt(H) + '</b>.',
+            'V<sub>cụt</sub> = V<sub>S.ABC</sub> − V<sub>S.A′B′C′</sub> = (1/3)H·S − (1/3)(H − h)·S′.',
+            'Thay số: (1/3)·' + fmt(H) + '·' + fmt(B) + ' − (1/3)·' + fmt(H - v.h) + '·' + fmt(B1) + ' = <b>' + fmt(m.volume) + '</b>, khớp công thức V = (h/3)(S + S′ + √(SS′)).',
+          ],
+        },
+      ];
+    },
+    extra3D(shape, m) {
+      return [
+        'Cạnh bên AA′ = BB′ = CC′ = <b>' + fmt(edgeLen(m, 'A', 'A1')) + '</b>',
+        'Tỉ số đồng dạng k = a′/a = <b>' + fmt(edgeLen(m, 'A1', 'B1') / edgeLen(m, 'A', 'B')) + '</b>',
+        'Diện tích xung quanh = <b>' + fmt(m.lateralArea) + '</b>',
+      ].concat(faceAreaLines(shape, m));
+    },
+  },
+
+  prism3: {
+    group: 'Lớp 11 · Không gian', solid3D: true, typeName: 'Lăng trụ đứng tam giác đều',
+    name: 'Lăng trụ đứng, đáy tam giác đều ABC.A′B′C′',
+    theory: [
+      'Định nghĩa lăng trụ đứng: cạnh bên vuông góc hai đáy nên <b>AA′ ⊥ (ABC)</b>, và AA′ = BB′ = CC′.',
+      'Mặt phẳng chứa đường thẳng vuông góc với đáy thì vuông góc đáy: <b>(ABB′A′) ⊥ (ABC)</b>, tương tự cho hai mặt bên còn lại; các mặt bên là hình chữ nhật.',
+      'Hình chiếu của A′ xuống (ABC) là A nên <b>góc(A′B, (ABC)) = ∠A′BA</b> và <b>khoảng cách từ A′ đến (ABC) bằng AA′</b> (định nghĩa khoảng cách điểm–mặt phẳng).',
+    ],
+    hint: 'Đáy ABC đều cạnh a, các cạnh bên AA′, BB′, CC′ vuông góc với đáy và bằng h.',
+    fields: [
+      { id: 'a', label: 'Cạnh đáy a', def: 6 },
+      { id: 'h', label: 'Chiều cao AA′ = h', def: 5 },
+    ],
+    presets: [
+      { name: 'a=6, h=5', values: { a: 6, h: 5 } },
+      { name: 'a=8, h=10', values: { a: 8, h: 10 } },
+    ],
+    build(v) {
+      const R = v.a / Math.sqrt(3), h = v.h;
+      const A = P(0, R, 0), B = P(-v.a / 2, -R / 2, 0), C = P(v.a / 2, -R / 2, 0);
+      const A1 = P(0, R, h), B1 = P(-v.a / 2, -R / 2, h), C1 = P(v.a / 2, -R / 2, h);
+      return {
+        order: [], verts: ['A', 'B', 'C', 'A1', 'B1', 'C1'], aux: [], display: PRIME2,
+        points: { A, B, C, A1, B1, C1 },
+        faces: [['A', 'B', 'C'], ['A1', 'B1', 'C1'], ['A', 'B', 'B1', 'A1'], ['B', 'C', 'C1', 'B1'], ['C', 'A', 'A1', 'C1']],
+        baseFaces: [['A', 'B', 'C'], ['A1', 'B1', 'C1']],
+        edges: [['A', 'B'], ['B', 'C'], ['C', 'A'], ['A1', 'B1'], ['B1', 'C1'], ['C1', 'A1'], ['A', 'A1'], ['B', 'B1'], ['C', 'C1']],
+        segments: [],
+        angleMarks: [{ vertex: 'B', a: 'A1', b: 'A', label: '∠A′BA' }],
+        labelEdges: [['A', 'B'], ['A', 'A1']],
+      };
+    },
+    statement(v) { return 'Cho lăng trụ đứng ABC.A′B′C′ có đáy ABC là tam giác đều cạnh a = ' + fmt(v.a) + ', chiều cao AA′ = ' + fmt(v.h) + '. Tính thể tích, diện tích xung quanh, toàn phần và góc giữa A′B với mặt phẳng (ABC).'; },
+    steps(v, m) {
+      return [
+        'Diện tích đáy S = a²√3/4 = <b>' + fmt(m.baseArea / 2) + '</b>.',
+        'Thể tích V = S<sub>đáy</sub> · AA′ = <b>' + fmt(m.volume) + '</b>.',
+        'Ba mặt bên là ba hình chữ nhật bằng nhau (a × h): S<sub>xq</sub> = 3ah = <b>' + fmt(m.lateralArea) + '</b>.',
+        'Diện tích toàn phần S<sub>tp</sub> = S<sub>xq</sub> + 2S<sub>đáy</sub> = <b>' + fmt(m.totalArea) + '</b>.',
+        'Góc giữa A′B và (ABC): hình chiếu của A′ là A nên góc cần tìm là ∠A′BA, tan = AA′/AB = ' + fmt(v.h / v.a) + ' → ≈ <b>' + fmt(m.angles3[0].deg) + '°</b>.',
+      ];
+    },
+    proofs(v) {
+      return [
+        {
+          title: 'Chứng minh: AA′ ⊥ (ABC) và (ABB′A′) ⊥ (ABC)',
+          items: [
+            'Theo định nghĩa lăng trụ đứng, các cạnh bên vuông góc với hai mặt đáy: AA′ ⊥ (ABC), BB′ ⊥ (ABC), CC′ ⊥ (ABC) và AA′ = BB′ = CC′ = h = ' + fmt(v.h) + '.',
+            'Mặt phẳng (ABB′A′) chứa đường thẳng AA′ vuông góc với (ABC) nên (ABB′A′) ⊥ (ABC) (mặt phẳng chứa đường thẳng vuông góc với mặt phẳng kia thì vuông góc với mặt phẳng đó).',
+            'Tương tự (BCC′B′) ⊥ (ABC) và (CAA′C′) ⊥ (ABC): ba mặt bên đều là hình chữ nhật.',
+          ],
+        },
+        {
+          title: 'Chứng minh: góc giữa A′B và (ABC) là ∠A′BA',
+          items: [
+            'Điểm B thuộc (ABC); hình chiếu vuông góc của A′ xuống (ABC) là A (vì AA′ ⊥ (ABC)).',
+            'Hình chiếu của đường thẳng A′B xuống (ABC) là đường thẳng AB.',
+            'Góc giữa đường thẳng và mặt phẳng là góc giữa đường thẳng và hình chiếu của nó: ∠(A′B, (ABC)) = ∠A′BA, với tan∠A′BA = AA′/AB = ' + fmt(v.h / v.a) + '.',
+          ],
+        },
+      ];
+    },
+    extra3D(shape, m) {
+      return [
+        'Cạnh bên AA′ = BB′ = CC′ = <b>' + fmt(edgeLen(m, 'A', 'A1')) + '</b>',
+        'Đường chéo mặt bên A′C = <b>' + fmt(dist(shape.points.A1, shape.points.C)) + '</b>',
+        'Khoảng cách từ A′ đến (ABC) = AA′ = <b>' + fmt(edgeLen(m, 'A', 'A1')) + '</b>',
+      ].concat(faceAreaLines(shape, m));
+    },
+  },
+
+  prism4: {
+    group: 'Lớp 11 · Không gian', solid3D: true, typeName: 'Lăng trụ đứng tứ giác đều',
+    name: 'Lăng trụ đứng, đáy hình vuông ABCD.A′B′C′D′',
+    theory: [
+      'Lăng trụ đứng: <b>AA′ ⊥ (ABCD)</b> (mọi cạnh bên đều vậy) nên mọi mặt bên đều <b>vuông góc với đáy</b> và là hình chữ nhật.',
+      'Hình chiếu của A′ là A, của B là B, nên <b>góc(A′B, (ABCD)) = ∠A′BA</b>; khoảng cách A′ đến đáy bằng AA′.',
+      'Hai đáy song song và bằng nhau qua phép tịnh tiến theo AA′ — mọi tính chất của đáy dưới lặp lại nguyên vẹn ở đáy trên.',
+    ],
+    hint: 'Đáy là hình vuông cạnh a, cạnh bên vuông góc đáy, AA′ = h.',
+    fields: [
+      { id: 'a', label: 'Cạnh đáy a (hình vuông)', def: 6 },
+      { id: 'h', label: 'Chiều cao AA′ = h', def: 5 },
+    ],
+    presets: [
+      { name: 'a=6, h=5', values: { a: 6, h: 5 } },
+      { name: 'a=5, h=12', values: { a: 5, h: 12 } },
+    ],
+    build(v) {
+      const t = v.a / 2, h = v.h;
+      const A = P(-t, -t, 0), B = P(t, -t, 0), C = P(t, t, 0), D = P(-t, t, 0);
+      const A1 = P(-t, -t, h), B1 = P(t, -t, h), C1 = P(t, t, h), D1 = P(-t, t, h);
+      return {
+        order: [], verts: ['A', 'B', 'C', 'D', 'A1', 'B1', 'C1', 'D1'], aux: [], display: PRIME2,
+        points: { A, B, C, D, A1, B1, C1, D1 },
+        faces: [['A', 'B', 'C', 'D'], ['A1', 'B1', 'C1', 'D1'], ['A', 'B', 'B1', 'A1'], ['B', 'C', 'C1', 'B1'], ['C', 'D', 'D1', 'C1'], ['D', 'A', 'A1', 'D1']],
+        baseFaces: [['A', 'B', 'C', 'D'], ['A1', 'B1', 'C1', 'D1']],
+        edges: [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A'], ['A1', 'B1'], ['B1', 'C1'], ['C1', 'D1'], ['D1', 'A1'], ['A', 'A1'], ['B', 'B1'], ['C', 'C1'], ['D', 'D1']],
+        segments: [],
+        angleMarks: [{ vertex: 'B', a: 'A1', b: 'A', label: '∠A′BA' }],
+        labelEdges: [['A', 'B'], ['A', 'A1']],
+      };
+    },
+    statement(v) { return 'Cho lăng trụ đứng ABCD.A′B′C′D′ có đáy là hình vuông cạnh a = ' + fmt(v.a) + ', chiều cao AA′ = ' + fmt(v.h) + '. Tính thể tích, diện tích xung quanh và góc giữa A′B với mặt phẳng đáy.'; },
+    steps(v, m) {
+      return [
+        'Diện tích đáy S = a² = <b>' + fmt(m.baseArea / 2) + '</b>.',
+        'Thể tích V = S<sub>đáy</sub> · h = <b>' + fmt(m.volume) + '</b>.',
+        'Bốn mặt bên là bốn hình chữ nhật a × h: S<sub>xq</sub> = 4ah = <b>' + fmt(m.lateralArea) + '</b>; toàn phần = <b>' + fmt(m.totalArea) + '</b>.',
+        'Góc giữa A′B và đáy là ∠A′BA (hình chiếu của A′ là A): tan = h/a = ' + fmt(v.h / v.a) + ' → ≈ <b>' + fmt(m.angles3[0].deg) + '°</b>.',
+      ];
+    },
+    proofs(v) {
+      return [
+        {
+          title: 'Chứng minh: AA′ ⊥ (ABCD) và các mặt bên ⊥ đáy',
+          items: [
+            'Lăng trụ đứng: AA′ ⊥ (ABCD) (và BB′, CC′, DD′ cũng vậy), AA′ = BB′ = CC′ = DD′.',
+            'Mỗi mặt bên chứa một cạnh bên vuông góc với đáy, ví dụ (ABB′A′) chứa AA′ nên (ABB′A′) ⊥ (ABCD); tương tự cho ba mặt bên còn lại.',
+          ],
+        },
+        {
+          title: 'Chứng minh: góc giữa A′B và (ABCD) là ∠A′BA',
+          items: [
+            'Hình chiếu của A′ xuống đáy là A, của B là chính B, nên hình chiếu của A′B là AB.',
+            'Vậy góc giữa A′B và mặt đáy bằng góc giữa A′B và AB, tức ∠A′BA trong tam giác vuông AA′B.',
+          ],
+        },
+      ];
+    },
+    extra3D(shape, m) {
+      return [
+        'Đường chéo đáy AC = <b>' + fmt(dist(shape.points.A, shape.points.C)) + '</b>',
+        'Đường chéo khối A′C = <b>' + fmt(dist(shape.points.A1, shape.points.C)) + '</b>',
+      ].concat(faceAreaLines(shape, m));
+    },
+  },
+
+  prism_para: {
+    group: 'Lớp 11 · Không gian', solid3D: true, typeName: 'Lăng trụ đứng đáy bình hành',
+    name: 'Lăng trụ đứng đáy hình bình hành ABCD.A′B′C′D′',
+    theory: [
+      'Đáy là hình bình hành: cạnh đối song song và bằng nhau (AB ∥ CD, AD ∥ BC); hai đáy <b>(A′B′C′D′) ∥ (ABCD)</b> theo tính chất lăng trụ.',
+      'Lăng trụ đứng nên <b>AA′ ⊥ (ABCD)</b>; mỗi mặt bên chứa một cạnh bên vuông góc đáy nên <b>mọi mặt bên ⊥ đáy</b>.',
+      'Hình chiếu của A′ là A nên <b>góc(A′B, (ABCD)) = ∠A′BA</b> — lập luận bằng hình chiếu, không cần độ dài cụ thể.',
+    ],
+    hint: 'Đáy ABCD là hình bình hành (AB, AD, ∠BAD), cạnh bên vuông góc đáy, AA′ = h. Đây là dạng “hình hộp đứng” với mặt đáy bình hành.',
+    fields: [
+      { id: 'AB', label: 'AB (đáy)', def: 7 },
+      { id: 'AD', label: 'AD', def: 4 },
+      { id: 'angA', label: '∠BAD (độ)', def: 60 },
+      { id: 'h', label: 'Chiều cao AA′ = h', def: 5, full: true },
+    ],
+    presets: [
+      { name: 'AB=7, AD=4, ∠A=60°, h=5', values: { AB: 7, AD: 4, angA: 60, h: 5 } },
+      { name: 'AB=10, AD=6, ∠A=45°, h=8', values: { AB: 10, AD: 6, angA: 45, h: 8 } },
+    ],
+    build(v) {
+      const rad = v.angA * Math.PI / 180, h = v.h;
+      const A = P(0, 0, 0), B = P(v.AB, 0, 0), D = P(v.AD * Math.cos(rad), v.AD * Math.sin(rad), 0);
+      const C = add(B, D);
+      const A1 = P(0, 0, h), B1 = P(v.AB, 0, h), D1 = P(v.AD * Math.cos(rad), v.AD * Math.sin(rad), h), C1 = add(C, P(0, 0, h));
+      return {
+        order: [], verts: ['A', 'B', 'C', 'D', 'A1', 'B1', 'C1', 'D1'], aux: [], display: PRIME2,
+        points: { A, B, C, D, A1, B1, C1, D1 },
+        faces: [['A', 'B', 'C', 'D'], ['A1', 'B1', 'C1', 'D1'], ['A', 'B', 'B1', 'A1'], ['B', 'C', 'C1', 'B1'], ['C', 'D', 'D1', 'C1'], ['D', 'A', 'A1', 'D1']],
+        baseFaces: [['A', 'B', 'C', 'D'], ['A1', 'B1', 'C1', 'D1']],
+        edges: [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A'], ['A1', 'B1'], ['B1', 'C1'], ['C1', 'D1'], ['D1', 'A1'], ['A', 'A1'], ['B', 'B1'], ['C', 'C1'], ['D', 'D1']],
+        segments: [],
+        angleMarks: [{ vertex: 'B', a: 'A1', b: 'A', label: '∠A′BA' }],
+        labelEdges: [['A', 'B'], ['A', 'D'], ['A', 'A1']],
+      };
+    },
+    statement(v) { return 'Cho lăng trụ đứng ABCD.A′B′C′D′ có đáy là hình bình hành với AB = ' + fmt(v.AB) + ', AD = ' + fmt(v.AD) + ', ∠BAD = ' + fmt(v.angA) + '°, chiều cao AA′ = ' + fmt(v.h) + '. Tính thể tích và diện tích xung quanh lăng trụ.'; },
+    steps(v, m) {
+      const rad = v.angA * Math.PI / 180;
+      const sBase = v.AB * v.AD * Math.sin(rad);
+      return [
+        'Diện tích đáy bình hành: S = AB·AD·sin(∠BAD) = <b>' + fmt(sBase) + '</b> (mỗi đáy đều vậy).',
+        'Thể tích V = S<sub>đáy</sub> · AA′ = <b>' + fmt(m.volume) + '</b>.',
+        'Chu vi đáy = 2(AB + AD) = ' + fmt(2 * (v.AB + v.AD)) + ' nên S<sub>xq</sub> = chu vi đáy · h = <b>' + fmt(m.lateralArea) + '</b> (lăng trụ đứng: các mặt bên là hình chữ nhật).',
+        'Toàn phần = <b>' + fmt(m.totalArea) + '</b>. Góc giữa A′B và đáy là ∠A′BA ≈ <b>' + fmt(m.angles3[0].deg) + '°</b> (tan = AA′/AB = ' + fmt(v.h / v.AB) + ').',
+      ];
+    },
+    proofs(v) {
+      return [
+        {
+          title: 'Chứng minh: AA′ ⊥ (ABCD), các mặt bên ⊥ đáy',
+          items: [
+            'Định nghĩa lăng trụ đứng: cạnh bên vuông góc với hai đáy, AA′ ⊥ (ABCD), AA′ = BB′ = CC′ = DD′ = h.',
+            '(ABB′A′) chứa AA′ nên (ABB′A′) ⊥ (ABCD); tương tự (BCC′B′), (CDD′C′), (DAA′D′) đều ⊥ đáy.',
+            'Vì đáy là hình bình hành nên AB ∥ CD, AD ∥ BC; theo tính chất lăng trụ, (A′B′C′D′) ∥ (ABCD) và A′B′ ∥ AB, B′C′ ∥ BC.',
+          ],
+        },
+        {
+          title: 'Chứng minh: góc giữa A′B và (ABCD) là ∠A′BA',
+          items: [
+            'Hình chiếu của A′ xuống (ABCD) là A (AA′ ⊥ đáy); hình chiếu của B là B.',
+            'Hình chiếu của A′B là AB nên ∠(A′B, (ABCD)) = ∠A′BA, xét trong tam giác vuông AA′B: tan∠A′BA = AA′/AB.',
+          ],
+        },
+      ];
+    },
+    extra3D(shape, m) {
+      return [
+        'Đường chéo đáy AC = <b>' + fmt(dist(shape.points.A, shape.points.C)) + '</b>',
+        'Đường chéo khối A′C = <b>' + fmt(dist(shape.points.A1, shape.points.C)) + '</b>',
+        'Hai đáy song song, hai mặt bên đối diện bằng nhau (mặt của hình hộp).',
+      ].concat(faceAreaLines(shape, m));
+    },
+  },
+
+  tetra_right: {
+    group: 'Lớp 11 · Không gian', solid3D: true, typeName: 'Tứ diện vuông',
+    name: 'Tứ diện S.ABC có SA ⊥ (ABC), △ABC vuông tại A',
+    theory: [
+      'SA ⊥ (ABC) nên SA ⊥ AB và SA ⊥ AC; cùng với AB ⊥ AC (đáy vuông tại A) suy ra <b>AB ⊥ (SAC)</b> và <b>AC ⊥ (SAB)</b> (định lý đường thẳng vuông góc mặt phẳng).',
+      'Hệ quả hình chiếu: hình chiếu của SB xuống (SAC) là SA nên <b>góc(SB, (SAC)) = ∠BSA</b>; tương tự góc(SC, (SAB)) = ∠CSA.',
+      'Định lý ba đường vuông góc: kẻ AH ⊥ BC trong đáy thì <b>SH ⊥ BC</b>. Kẻ AK ⊥ SH; vì BC ⊥ (SAH) nên BC ⊥ AK, suy ra <b>AK ⊥ (SBC)</b> — AK chính là khoảng cách từ A đến (SBC) (dạng quan hệ, không cần thay số).',
+    ],
+    hint: 'Dạng tứ diện kinh điển lớp 11: SA vuông góc đáy, đáy vuông tại A. Ba cạnh SA, AB, AC đôi một vuông góc.',
+    fields: [
+      { id: 'AB', label: 'AB', def: 3 },
+      { id: 'AC', label: 'AC', def: 4 },
+      { id: 'SA', label: 'SA (chiều cao)', def: 6, full: true },
+    ],
+    presets: [
+      { name: 'AB=3, AC=4, SA=6', values: { AB: 3, AC: 4, SA: 6 } },
+      { name: 'AB=6, AC=8, SA=5', values: { AB: 6, AC: 8, SA: 5 } },
+    ],
+    build(v) {
+      const A = P(0, 0, 0), B = P(v.AB, 0, 0), C = P(0, v.AC, 0), S = P(0, 0, v.SA);
+      return {
+        order: [], verts: ['S', 'A', 'B', 'C'], aux: [],
+        points: { S, A, B, C },
+        faces: [['A', 'B', 'C'], ['S', 'A', 'B'], ['S', 'A', 'C'], ['S', 'B', 'C']],
+        baseFaces: [['A', 'B', 'C']],
+        edges: [['A', 'B'], ['A', 'C'], ['B', 'C'], ['S', 'A'], ['S', 'B'], ['S', 'C']],
+        segments: [],
+        angleMarks: [
+          { vertex: 'S', a: 'B', b: 'A', label: '∠BSA', r: 44 },
+          { vertex: 'S', a: 'C', b: 'A', label: '∠CSA', r: 62 },
+        ],
+        labelEdges: [['A', 'B'], ['A', 'C'], ['S', 'A']],
+      };
+    },
+    statement(v) { return 'Cho tứ diện S.ABC có SA ⊥ (ABC), △ABC vuông tại A, AB = ' + fmt(v.AB) + ', AC = ' + fmt(v.AC) + ', SA = ' + fmt(v.SA) + '. Tính thể tích tứ diện, độ dài SB, SC và khoảng cách từ A đến mặt phẳng (SBC).'; },
+    steps(v, m) {
+      const sBase = v.AB * v.AC / 2;
+      const dA = 1 / Math.sqrt(1 / (v.SA * v.SA) + 1 / (v.AB * v.AB) + 1 / (v.AC * v.AC));
+      return [
+        'Đáy vuông tại A: S<sub>ABC</sub> = (AB·AC)/2 = <b>' + fmt(sBase) + '</b>. SA là chiều cao.',
+        'Thể tích V = (1/3)·SA·S<sub>ABC</sub> = <b>' + fmt(m.volume) + '</b>.',
+        'SB = √(SA² + AB²) = <b>' + fmt(edgeLen(m, 'S', 'B')) + '</b>; SC = √(SA² + AC²) = <b>' + fmt(edgeLen(m, 'S', 'C')) + '</b>; BC = √(AB² + AC²) = <b>' + fmt(edgeLen(m, 'B', 'C')) + '</b>.',
+        'Khoảng cách từ A đến (SBC): d = 1/√(1/SA² + 1/AB² + 1/AC²) = <b>' + fmt(dA) + '</b> (chứng minh ở khối chứng minh bên dưới; ba cạnh SA, AB, AC tạo thành “tam đường vuông” như tam giác vuông 3D).',
+        'Góc giữa SB và (SAC) là ∠BSA ≈ <b>' + fmt(m.angles3[0].deg) + '°</b>; góc giữa SC và (SAB) là ∠CSA ≈ <b>' + fmt(m.angles3[1].deg) + '°</b>.',
+      ];
+    },
+    proofs(v) {
+      const BC = Math.hypot(v.AB, v.AC);
+      const AH = v.AB * v.AC / BC;
+      const SH = Math.sqrt(v.SA * v.SA + AH * AH);
+      const AK = v.SA * AH / SH;
+      return [
+        {
+          title: 'Chứng minh: AB ⊥ (SAC) và AC ⊥ (SAB)',
+          items: [
+            'AB ⊥ AC (△ABC vuông tại A) và AB ⊥ SA (SA ⊥ (ABC) nên SA ⊥ mọi đường trong đáy).',
+            'Đường thẳng AB vuông góc với hai đường cắt nhau AC, SA trong mặt phẳng (SAC) nên AB ⊥ (SAC).',
+            'Tương tự AC ⊥ SA và AC ⊥ AB nên AC ⊥ (SAB). Hệ quả: hình chiếu của SB xuống (SAC) là SA, nên ∠(SB, (SAC)) = ∠BSA.',
+          ],
+        },
+        {
+          title: 'Chứng minh: khoảng cách từ A đến (SBC) + công thức 1/d²',
+          items: [
+            'Kẻ AH ⊥ BC trong đáy (H ∈ BC). Theo định lý ba đường vuông góc: AH ⊥ BC và SA ⊥ (ABC) ⇒ SH ⊥ BC.',
+            'Trong (SAH) kẻ AK ⊥ SH. Vì BC ⊥ AH và BC ⊥ SH nên BC ⊥ (SAH), suy ra BC ⊥ AK. Vậy AK ⊥ SH và AK ⊥ BC ⇒ AK ⊥ (SBC): khoảng cách cần tìm là AK.',
+            'AH = (AB·AC)/BC = <b>' + fmt(AH) + '</b>; SH = √(SA² + AH²) = <b>' + fmt(SH) + '</b>.',
+            'Trong △SAH vuông tại A, đường cao AK = (SA·AH)/SH = <b>' + fmt(AK) + '</b>. Từ 1/AK² = 1/SA² + 1/AH² và 1/AH² = 1/AB² + 1/AC² suy ra 1/d² = 1/SA² + 1/AB² + 1/AC².',
+          ],
+        },
+      ];
+    },
+    extra3D(shape, m) {
+      const dA = 1 / Math.sqrt(1 / Math.pow(edgeLen(m, 'S', 'A'), 2) + 1 / Math.pow(edgeLen(m, 'A', 'B'), 2) + 1 / Math.pow(edgeLen(m, 'A', 'C'), 2));
+      return [
+        'SB = <b>' + fmt(edgeLen(m, 'S', 'B')) + '</b>, SC = <b>' + fmt(edgeLen(m, 'S', 'C')) + '</b>, BC = <b>' + fmt(edgeLen(m, 'B', 'C')) + '</b>',
+        'Khoảng cách từ A đến (SBC) = <b>' + fmt(dA) + '</b>',
+      ].concat(faceAreaLines(shape, m));
+    },
+  },
+
+  tetra_reg: {
+    group: 'Lớp 11 · Không gian', solid3D: true, typeName: 'Tứ diện đều',
+    name: 'Tứ diện đều S.ABC (cạnh a)',
+    theory: [
+      'Sáu cạnh bằng nhau ⇒ <b>bốn mặt đều là tam giác đều bằng nhau</b>.',
+      'SA = SB = SC nên hình chiếu của S xuống (ABC) cách đều A, B, C, tức là tâm O của △ABC; suy ra <b>SO ⊥ (ABC)</b>.',
+      'Góc giữa SA và (ABC) bằng <b>∠SAO</b> (AO là hình chiếu của SA) — giá trị góc không phụ thuộc cạnh a, chỉ phụ thuộc quan hệ AH… Pythagore trong tam giác vuông SOA.',
+    ],
+    hint: 'Cả 6 cạnh đều bằng a, bốn mặt đều là tam giác đều.',
+    fields: [{ id: 'a', label: 'Cạnh a (cả 6 cạnh)', def: 6, full: true }],
+    presets: [
+      { name: 'a = 6', values: { a: 6 } },
+      { name: 'a = 10', values: { a: 10 } },
+    ],
+    build(v) {
+      const R = v.a / Math.sqrt(3), h = v.a * Math.sqrt(2 / 3);
+      const A = P(0, R, 0), B = P(-v.a / 2, -R / 2, 0), C = P(v.a / 2, -R / 2, 0);
+      const S = P(0, 0, h), O = P(0, 0, 0);
+      return {
+        order: [], verts: ['S', 'A', 'B', 'C'], aux: ['O'],
+        points: { S, A, B, C, O },
+        faces: [['A', 'B', 'C'], ['S', 'A', 'B'], ['S', 'B', 'C'], ['S', 'C', 'A']],
+        baseFaces: [['A', 'B', 'C']],
+        edges: [['A', 'B'], ['B', 'C'], ['C', 'A'], ['S', 'A'], ['S', 'B'], ['S', 'C']],
+        segments: [
+          { a: 'S', b: 'O', kind: 'height', label: 'SO' },
+          { a: 'A', b: 'O', kind: 'proj' },
+        ],
+        angleMarks: [{ vertex: 'A', a: 'S', b: 'O', label: '∠SAO' }],
+        labelEdges: [['A', 'B'], ['S', 'A']],
+      };
+    },
+    statement(v) { return 'Cho tứ diện đều S.ABC cạnh a = ' + fmt(v.a) + '. Tính thể tích, diện tích toàn phần và góc giữa cạnh bên SA với mặt đáy (ABC).'; },
+    steps(v, m) {
+      const h = v.a * Math.sqrt(2 / 3), OA = v.a / Math.sqrt(3);
+      return [
+        'Mỗi mặt là tam giác đều cạnh a: diện tích một mặt = a²√3/4 = <b>' + fmt(m.baseArea) + '</b>.',
+        'Diện tích toàn phần = 4 × mặt = <b>' + fmt(m.totalArea) + '</b>.',
+        'Chiều cao SO = a√(2/3) = <b>' + fmt(h) + '</b> (từ SA = a và OA = a/√3 = ' + fmt(OA) + ' bằng Pythagore).',
+        'Thể tích V = a³√2/12 = <b>' + fmt(m.volume) + '</b>.',
+        'Góc giữa SA và (ABC) là ∠SAO: tan∠SAO = SO/OA = √2 nên ∠SAO ≈ <b>' + fmt(m.angles3[0].deg) + '°</b>.',
+      ];
+    },
+    proofs(v, m) {
+      return [
+        {
+          title: 'Chứng minh: SO ⊥ (ABC) và SA = SB = SC',
+          items: [
+            'Tứ diện đều có 6 cạnh bằng nhau a; đặc biệt SA = SB = SC = a và đáy ABC đều.',
+            'Điểm cách đều ba đỉnh A, B, C trong mặt đáy là tâm O của △ABC (OA = OB = OC = a/√3).',
+            'Hình chiếu của S xuống (ABC) phải cách đều A, B, C (vì SA = SB = SC) nên trùng với O; suy ra SO ⊥ (ABC) và SOA, SOB, SOC bằng nhau nên các cạnh bên bằng nhau.',
+          ],
+        },
+        {
+          title: 'Chứng minh: góc giữa SA và (ABC) bằng ∠SAO',
+          items: [
+            'Hình chiếu của S là O, của A là A, nên hình chiếu của SA là AO nằm trong (ABC).',
+            'Góc giữa đường thẳng và mặt phẳng là góc giữa đường thẳng và hình chiếu của nó: ∠(SA, (ABC)) = ∠SAO.',
+            'Trong tam giác vuông SOA: tan∠SAO = SO/OA = √2, nên góc ≈ ' + fmt(m.angles3[0].deg) + '° (góc này không phụ thuộc a).',
+          ],
+        },
+      ];
+    },
+    extra3D(shape, m) {
+      return [
+        'Chiều cao SO = <b>' + fmt(dist(shape.points.S, shape.points.O)) + '</b>',
+        'Cả 6 cạnh đều bằng <b>' + fmt(edgeLen(m, 'A', 'B')) + '</b>',
+      ].concat(faceAreaLines(shape, m));
+    },
+  },
+
+  tetra_general: {
+    group: 'Lớp 11 · Không gian', solid3D: true, typeName: 'Tứ diện S.ABC',
+    name: 'Tứ diện S.ABC (biết 6 cạnh)',
+    theory: [
+      'Dựng hình bằng giao của ba mặt cầu tâm A, B, C bán kính SA, SB, SC — tồn tại duy nhất khi đỉnh S không nằm trong mặt đáy.',
+      'H là hình chiếu của S xuống (ABC) thì <b>SH ⊥ (ABC)</b>: SH là chiều cao ứng với đáy ABC.',
+      'Mọi quan hệ khoảng cách suy ra từ công thức thể tích theo dạng tỉ lệ: khoảng cách từ một đỉnh đến mặt đối diện bằng <b>3V chia diện tích mặt đối</b> — bản chất là quan hệ, không cần số đo tuyệt đối.',
+    ],
+    hint: 'Nhập đủ 6 cạnh: đáy AB, AC, BC và ba cạnh bên SA, SB, SC. Tool dựng đỉnh S trong không gian theo giao của ba mặt cầu.',
+    fields: [
+      { id: 'AB', label: 'AB', def: 6 }, { id: 'AC', label: 'AC', def: 6 },
+      { id: 'BC', label: 'BC', def: 6 },
+      { id: 'SA', label: 'SA', def: 5 }, { id: 'SB', label: 'SB', def: 5 },
+      { id: 'SC', label: 'SC', def: 4 },
+    ],
+    presets: [
+      { name: 'Đáy đều 6, SA=SB=5, SC=4', values: { AB: 6, AC: 6, BC: 6, SA: 5, SB: 5, SC: 4 } },
+      { name: 'Gần đều: mọi cạnh = 6 (xem tứ diện đều)', values: { AB: 6, AC: 6, BC: 6, SA: 6, SB: 6, SC: 6 } },
+      { name: 'AB=5, AC=6, BC=7, SA=6, SB=6, SC=7', values: { AB: 5, AC: 6, BC: 7, SA: 6, SB: 6, SC: 7 } },
+    ],
+    build(v) {
+      const A = P(0, 0, 0), B = P(v.AB, 0, 0);
+      const C = pointFromDistances(A, B, v.AC, v.BC, +1, '△ABC (đáy) không tạo được từ ba cạnh AB, AC, BC. Hãy kiểm tra lại.');
+      const S = pointFrom3Distances(v.AB, C, v.SA, v.SB, v.SC);
+      const H = P(S.x, S.y, 0);
+      return {
+        order: [], verts: ['S', 'A', 'B', 'C'], aux: ['H'],
+        points: { S, A, B, C, H },
+        faces: [['A', 'B', 'C'], ['S', 'A', 'B'], ['S', 'B', 'C'], ['S', 'C', 'A']],
+        baseFaces: [['A', 'B', 'C']],
+        edges: [['A', 'B'], ['B', 'C'], ['C', 'A'], ['S', 'A'], ['S', 'B'], ['S', 'C']],
+        segments: [
+          { a: 'S', b: 'H', kind: 'height', label: 'SH' },
+          { a: 'A', b: 'H', kind: 'proj' },
+        ],
+        angleMarks: [{ vertex: 'A', a: 'S', b: 'H', label: '∠SAH' }],
+        labelEdges: [['A', 'B'], ['S', 'A'], ['S', 'C']],
+      };
+    },
+    statement(v) { return 'Cho tứ diện S.ABC có AB = ' + fmt(v.AB) + ', AC = ' + fmt(v.AC) + ', BC = ' + fmt(v.BC) + ', SA = ' + fmt(v.SA) + ', SB = ' + fmt(v.SB) + ', SC = ' + fmt(v.SC) + '. Tính thể tích tứ diện.'; },
+    steps(v, m) {
+      const SH = 3 * m.volume / m.baseArea;
+      return [
+        'Đặt hệ trục với đáy ABC trong mặt phẳng z = 0 (A tại gốc, B trên trục x). Diện tích đáy theo Heron: S<sub>ABC</sub> = <b>' + fmt(m.baseArea) + '</b>.',
+        'Từ ba khoảng cách SA, SB, SC giải toạ độ S = (x, y, z): trừ từng cặp phương trình mặt cầu được x, y; z = √(SA² − x² − y²) chính là khoảng cách từ S đến (ABC), SH = <b>' + fmt(SH) + '</b>.',
+        'Thể tích V = (1/3) · S<sub>ABC</sub> · SH = <b>' + fmt(m.volume) + '</b>.',
+        'Diện tích toàn phần (cộng 4 mặt tam giác) = <b>' + fmt(m.totalArea) + '</b>. Góc giữa SA và đáy ≈ <b>' + fmt(m.angles3[0].deg) + '°</b>.',
+      ];
+    },
+    proofs(v, m) {
+      return [
+        {
+          title: 'Chứng minh: dựng được duy nhất đỉnh S (giao ba mặt cầu)',
+          items: [
+            'Với A, B, C cố định trong mặt phẳng đáy, tập hợp điểm cách A một khoảng SA là mặt cầu (A, SA); tương tự cho B, C.',
+            'Trừ phương trình hai mặt cầu từng cặp triệt tiêu x² + y² + z², được hai phương trình tuyến tính cho x và y duy nhất (vì A, B, C không thẳng hàng).',
+            'Thay lại được z² = SA² − x² − y²; khi z² > 0 có đúng một điểm S ở phía trên mặt đáy: tứ diện tồn tại và duy nhất (không xét điểm đối xứng dưới đáy).',
+          ],
+        },
+        {
+          title: 'Chứng minh: V = (1/3)·S(ABC)·SH',
+          items: [
+            'H là hình chiếu vuông góc của S xuống (ABC) nên SH ⊥ (ABC): SH là chiều cao của tứ diện ứng với đáy ABC.',
+            'Công thức thể tích khối chóp: V = (1/3)·(diện tích đáy)·(chiều cao) nên V = (1/3)·S<sub>ABC</sub>·SH = ' + fmt(m.volume) + '.',
+            'Chọn đáy khác (như SAB hay SBC) cho cùng một thể tích — đó là cơ sở để tính khoảng cách từ một đỉnh đến mặt đối diện bằng công thức d = 3V/S<sub>mặt đối</sub>.',
+          ],
+        },
+      ];
+    },
+    extra3D(shape, m) {
+      return [
+        'Chiều cao SH (S đến (ABC)) = <b>' + fmt(dist(shape.points.S, shape.points.H)) + '</b>',
+        'Khoảng cách từ S đến (ABC) cũng bằng 3V/S<sub>ABC</sub> = <b>' + fmt(3 * m.volume / m.baseArea) + '</b>',
+      ].concat(faceAreaLines(shape, m));
+    },
+  },
+
+  cuboid: {
+    group: 'Lớp 11 · Không gian', solid3D: true, typeName: 'Hình hộp chữ nhật',
+    name: 'Hình hộp chữ nhật ABCD.A′B′C′D′',
+    theory: [
+      'Định nghĩa hộp chữ nhật: <b>AA′ ⊥ (ABCD)</b> và đáy là hình chữ nhật (mọi góc đáy vuông, cạnh đối song song bằng nhau).',
+      '<b>BC ⊥ (ABB′A′)</b>: BC ⊥ AB (góc đáy) và BC ⊥ BB′ (BB′ ⊥ đáy) — hai đường cắt nhau cùng vuông góc. Tương tự AD ⊥ (ABB′A′).',
+      'Đường chéo theo Pythagore hai lần dưới dạng quan hệ: AC² = AB² + AD², A′C² = AC² + AA′²; hình chiếu của A′C là AC nên <b>góc(A′C, đáy) = ∠A′CA</b>.',
+    ],
+    hint: 'Ba kích thước: AB, AD (đáy chữ nhật) và AA′ (chiều cao). Các mặt đều là hình chữ nhật.',
+    fields: [
+      { id: 'AB', label: 'AB (dài)', def: 6 },
+      { id: 'AD', label: 'AD (rộng)', def: 4 },
+      { id: 'h', label: 'AA′ (cao)', def: 3, full: true },
+    ],
+    presets: [
+      { name: '6 × 4 × 3', values: { AB: 6, AD: 4, h: 3 } },
+      { name: '10 × 6 × 5', values: { AB: 10, AD: 6, h: 5 } },
+    ],
+    build(v) {
+      const w = v.AB, d = v.AD, h = v.h;
+      const A = P(0, 0, 0), B = P(w, 0, 0), C = P(w, d, 0), D = P(0, d, 0);
+      const A1 = P(0, 0, h), B1 = P(w, 0, h), C1 = P(w, d, h), D1 = P(0, d, h);
+      return {
+        order: [], verts: ['A', 'B', 'C', 'D', 'A1', 'B1', 'C1', 'D1'], aux: [], display: PRIME2,
+        points: { A, B, C, D, A1, B1, C1, D1 },
+        faces: [['A', 'B', 'C', 'D'], ['A1', 'B1', 'C1', 'D1'], ['A', 'B', 'B1', 'A1'], ['B', 'C', 'C1', 'B1'], ['C', 'D', 'D1', 'C1'], ['D', 'A', 'A1', 'D1']],
+        baseFaces: [['A', 'B', 'C', 'D'], ['A1', 'B1', 'C1', 'D1']],
+        edges: [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A'], ['A1', 'B1'], ['B1', 'C1'], ['C1', 'D1'], ['D1', 'A1'], ['A', 'A1'], ['B', 'B1'], ['C', 'C1'], ['D', 'D1']],
+        segments: [{ a: 'A', b: 'C', kind: 'proj' }],
+        angleMarks: [{ vertex: 'C', a: 'A1', b: 'A', label: '∠A′CA' }],
+        labelEdges: [['A', 'B'], ['A', 'D'], ['A', 'A1']],
+      };
+    },
+    statement(v) { return 'Cho hình hộp chữ nhật ABCD.A′B′C′D′ có AB = ' + fmt(v.AB) + ', AD = ' + fmt(v.AD) + ', AA′ = ' + fmt(v.h) + '. Tính thể tích, diện tích toàn phần, độ dài đường chéo A′C và góc giữa A′C với mặt đáy.'; },
+    steps(v, m) {
+      const w = v.AB, d = v.AD, h = v.h;
+      const ac = Math.hypot(w, d), a1c = Math.sqrt(w * w + d * d + h * h);
+      return [
+        'Đường chéo đáy AC = √(AB² + AD²) = <b>' + fmt(ac) + '</b> (Pythagore trong △ABC vuông tại B — đáy là hình chữ nhật).',
+        'Đường chéo khối A′C = √(AC² + AA′²) = <b>' + fmt(a1c) + '</b> (Pythagore trong △AA′C vuông tại A).',
+        'Thể tích V = AB·AD·AA′ = <b>' + fmt(m.volume) + '</b>.',
+        'Diện tích toàn phần = 2(AB·AD + AB·AA′ + AD·AA′) = <b>' + fmt(m.totalArea) + '</b>; xung quanh = ' + fmt(m.lateralArea) + '.',
+        'Góc giữa A′C và đáy là ∠A′CA: tan = AA′/AC → ≈ <b>' + fmt(m.angles3[0].deg) + '°</b>.',
+      ];
+    },
+    proofs(v) {
+      return [
+        {
+          title: 'Chứng minh: AA′ ⊥ (ABCD); BC ⊥ (ABB′A′)',
+          items: [
+            'Định nghĩa hình hộp chữ nhật: các cạnh bên vuông góc với hai đáy, AA′ ⊥ (ABCD); đáy ABCD là hình chữ nhật (các góc vuông).',
+            'BC ⊥ AB (đáy chữ nhật, góc tại B) và BC ⊥ BB′ (BB′ ⊥ (ABCD) nên ⊥ BC).',
+            'BC vuông góc với hai đường cắt nhau AB, BB′ trong (ABB′A′) nên BC ⊥ (ABB′A′) (mặt bên chứa BB′). Tương tự AD ⊥ (ABB′A′)... (AD ⊥ AB và AD ⊥ AA′).',
+          ],
+        },
+        {
+          title: 'Chứng minh: đường chéo A′C và góc ∠A′CA',
+          items: [
+            'Áp dụng Pythagore hai lần: AC = √(AB² + AD²), rồi trong tam giác AA′C vuông tại A (AA′ ⊥ (ABCD) nên AA′ ⊥ AC): A′C = √(AC² + AA′²) = √(AB² + AD² + AA′²).',
+            'Hình chiếu của A′ xuống đáy là A, nên hình chiếu của A′C là AC; góc giữa A′C và đáy là ∠A′CA với tan∠A′CA = AA′/AC.',
+          ],
+        },
+      ];
+    },
+    extra3D(shape, m) {
+      return [
+        'Đường chéo khối A′C = <b>' + fmt(dist(shape.points.A1, shape.points.C)) + '</b>',
+        'Ba kích thước: AB = <b>' + fmt(edgeLen(m, 'A', 'B')) + '</b>, AD = <b>' + fmt(edgeLen(m, 'A', 'D')) + '</b>, AA′ = <b>' + fmt(edgeLen(m, 'A', 'A1')) + '</b>',
+      ].concat(faceAreaLines(shape, m));
+    },
+  },
+
+  cube3: {
+    group: 'Lớp 11 · Không gian', solid3D: true, typeName: 'Hình lập phương',
+    name: 'Hình lập phương ABCD.A′B′C′D′',
+    theory: [
+      '<b>BD ⊥ (ACC′A′)</b>: BD ⊥ AA′ (vì AA′ ⊥ đáy) và BD ⊥ AC (hai đường chéo hình vuông vuông góc) — hệ quả quan trọng: <b>BD ⊥ A′C</b>.',
+      '<b>AB ⊥ (ADD′A′)</b>: AB ⊥ AD (đáy vuông) và AB ⊥ AA′ (cạnh bên ⊥ đáy).',
+      'Góc đường chéo với đáy: hình chiếu của A′C là AC nên góc bằng <b>∠A′CA</b> — một giá trị không đổi của lập phương, lập luận bằng Pythagore dạng quan hệ.',
+    ],
+    hint: 'Trường hợp đặc biệt của hộp chữ nhật: mọi cạnh bằng a.',
+    fields: [{ id: 'a', label: 'Cạnh a', def: 5, full: true }],
+    presets: [
+      { name: 'a = 5', values: { a: 5 } },
+      { name: 'a = 8', values: { a: 8 } },
+    ],
+    build(v) {
+      const a = v.a;
+      const A = P(0, 0, 0), B = P(a, 0, 0), C = P(a, a, 0), D = P(0, a, 0);
+      const A1 = P(0, 0, a), B1 = P(a, 0, a), C1 = P(a, a, a), D1 = P(0, a, a);
+      return {
+        order: [], verts: ['A', 'B', 'C', 'D', 'A1', 'B1', 'C1', 'D1'], aux: [], display: PRIME2,
+        points: { A, B, C, D, A1, B1, C1, D1 },
+        faces: [['A', 'B', 'C', 'D'], ['A1', 'B1', 'C1', 'D1'], ['A', 'B', 'B1', 'A1'], ['B', 'C', 'C1', 'B1'], ['C', 'D', 'D1', 'C1'], ['D', 'A', 'A1', 'D1']],
+        baseFaces: [['A', 'B', 'C', 'D'], ['A1', 'B1', 'C1', 'D1']],
+        edges: [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A'], ['A1', 'B1'], ['B1', 'C1'], ['C1', 'D1'], ['D1', 'A1'], ['A', 'A1'], ['B', 'B1'], ['C', 'C1'], ['D', 'D1']],
+        segments: [{ a: 'A', b: 'C', kind: 'proj' }],
+        angleMarks: [{ vertex: 'C', a: 'A1', b: 'A', label: '∠A′CA' }],
+        labelEdges: [['A', 'B'], ['A', 'A1']],
+      };
+    },
+    statement(v) { return 'Cho hình lập phương ABCD.A′B′C′D′ cạnh a = ' + fmt(v.a) + '. Tính thể tích, diện tích toàn phần, độ dài đường chéo A′C và góc giữa A′C với mặt đáy.'; },
+    steps(v, m) {
+      return [
+        'Thể tích V = a³ = <b>' + fmt(m.volume) + '</b>.',
+        'Diện tích toàn phần = 6a² = <b>' + fmt(m.totalArea) + '</b>; mỗi mặt = <b>' + fmt(m.baseArea / 2) + '</b>.',
+        'Đường chéo khối A′C = a√3 = <b>' + fmt(Math.sqrt(3) * v.a) + '</b>.',
+        'Góc giữa A′C và đáy: ∠A′CA với tan = a/(a√2) = 1/√2 nên ∠A′CA ≈ <b>' + fmt(m.angles3[0].deg) + '°</b> (không phụ thuộc a).',
+      ];
+    },
+    proofs(v, m) {
+      return [
+        {
+          title: 'Chứng minh: BD ⊥ (ACC′A′) và BD ⊥ A′C',
+          items: [
+            'AA′ ⊥ (ABCD) (hình lập phương là hộp chữ nhật đặc biệt) nên AA′ ⊥ BD.',
+            'ABCD là hình vuông nên hai đường chéo vuông góc: BD ⊥ AC.',
+            'BD vuông góc với hai đường cắt nhau AA′, AC trong mặt phẳng (ACC′A′) nên BD ⊥ (ACC′A′).',
+            'Đường thẳng A′C nằm trong (ACC′A′) nên BD ⊥ A′C: hai đường chéo của hình lập phương trong cặp này vuông góc với nhau.',
+          ],
+        },
+        {
+          title: 'Chứng minh: AB ⊥ (ADD′A′) và tính góc đường chéo',
+          items: [
+            'AB ⊥ AD (đáy vuông) và AB ⊥ AA′ (AA′ ⊥ đáy) nên AB ⊥ (ADD′A′).',
+            'Góc giữa A′C và đáy: hình chiếu của A′C là AC; trong △AA′C vuông tại A, AC = a√2, AA′ = a nên tan∠A′CA = 1/√2, góc ≈ ' + fmt(m.angles3[0].deg) + '°.',
+          ],
+        },
+      ];
+    },
+    extra3D(shape, m) {
+      return [
+        'Đường chéo mặt AC = <b>' + fmt(dist(shape.points.A, shape.points.C)) + '</b>',
+        'Đường chéo khối A′C = <b>' + fmt(dist(shape.points.A1, shape.points.C)) + '</b>',
+        'Mọi cạnh bằng <b>' + fmt(edgeLen(m, 'A', 'B')) + '</b>',
+      ].concat(faceAreaLines(shape, m));
+    },
+  },
+
+});
+
+/* ---------- Đo đạc hình đã dựng ---------- */
+function edgeLen(m, x, y) {
+  for (const e of m.edges) if ((e.from === x && e.to === y) || (e.from === y && e.to === x)) return e.length;
+  return NaN;
+}
+function measure(shape) {
+  const names = shape.order;
+  const pts = names.map(n => shape.points[n]);
+  const edges = names.map((n, i) => {
+    const nxt = names[(i + 1) % names.length];
+    return { from: n, to: nxt, length: dist(shape.points[n], shape.points[nxt]) };
+  });
+  const angles = names.map((n, i) => ({
+    vertex: n,
+    deg: angleAt(shape.points[n], shape.points[names[(i - 1 + names.length) % names.length]], shape.points[names[(i + 1) % names.length]]),
+  }));
+  const perimeter = edges.reduce((s, e) => s + e.length, 0);
+  return { edges, angles, perimeter, area: polygonArea(pts) };
+}
+/* ---------- Đo đạc khối 3D ---------- */
+/** Pháp tuyến Newell của đa giác không gian (độ lớn = 2 × diện tích). */
+function newellNormal(pts) {
+  const n = P(0, 0, 0);
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i + 1) % pts.length];
+    n.x += (p.y - q.y) * ((p.z || 0) + (q.z || 0));
+    n.y += ((p.z || 0) - (q.z || 0)) * (p.x + q.x);
+    n.z += (p.x - q.x) * (p.y + q.y);
+  }
+  return n;
+}
+/** Định hướng các mặt sao cho pháp tuyến hướng ra ngoài khối. */
+function orientFaces(shape) {
+  const solidC = centroidOf(shape.verts.map(n => shape.points[n]));
+  return shape.faces.map(face => {
+    const pts = face.map(n => shape.points[n]);
+    const fc = centroidOf(pts);
+    return dot3(newellNormal(pts), sub(fc, solidC)) < 0 ? face.slice().reverse() : face;
+  });
+}
+function measure3D(shape) {
+  const faces = orientFaces(shape).map(verts => {
+    const pts = verts.map(n => shape.points[n]);
+    const n = newellNormal(pts);
+    return { verts: verts, area: Math.hypot(n.x, n.y, n.z) / 2 };
+  });
+  // Thể tích bằng tổng thể tích tứ diện có hướng (gốc toạ độ) của các mặt đã định hướng ra ngoài.
+  let vol6 = 0;
+  for (const f of faces) {
+    const pts = f.verts.map(n => shape.points[n]);
+    for (let i = 1; i + 1 < pts.length; i++) vol6 += dot3(pts[0], cross3(pts[i], pts[i + 1]));
+  }
+  const key = a => a.slice().sort().join(',');
+  const baseArea = (shape.baseFaces || []).reduce((s, bf) => {
+    const f = faces.find(x => key(x.verts) === key(bf));
+    return s + (f ? f.area : 0);
+  }, 0);
+  const totalArea = faces.reduce((s, f) => s + f.area, 0);
+  return {
+    edges: shape.edges.map(([a, b]) => ({ from: a, to: b, length: dist(shape.points[a], shape.points[b]) })),
+    faces: faces,
+    volume: Math.abs(vol6) / 6,
+    totalArea: totalArea,
+    baseArea: baseArea,
+    lateralArea: totalArea - baseArea,
+    angles3: (shape.angleMarks || []).map(am => ({
+      label: am.label, vertex: am.vertex,
+      deg: angleAt(shape.points[am.vertex], shape.points[am.a], shape.points[am.b]),
+    })),
+  };
+}
+function faceAreaOf(m, verts) {
+  const key = a => a.slice().sort().join(',');
+  const k = key(verts);
+  const f = (m.faces || []).find(x => key(x.verts) === k);
+  return f ? f.area : NaN;
+}
+
+/** Các dòng diện tích từng mặt của khối 3D (để hiển thị ở mục thông tin thêm). */
+function faceAreaLines(shape, m) {
+  return m.faces.map(f => {
+    const name = f.verts.map(v => (shape.display && shape.display[v]) || v).join('');
+    return 'S<sub>' + name + '</sub> = <b>' + fmt(f.area) + '</b>';
+  });
+}
+
+/** Phân loại tam giác (hoặc mô tả tứ giác). */
+function classify(defKey, shape, m) {
+  const def0 = SHAPE_DEFS[defKey];
+  if (def0 && def0.solid3D) return def0.typeName || 'Khối 3D';
+  if (shape.order.length === 3) {
+    const a = edgeLen(m, 'B', 'C'), b = edgeLen(m, 'A', 'C'), c = edgeLen(m, 'A', 'B');
+    if (approx(a, b) && approx(b, c)) return '△ đều';
+    const sides = [a, b, c].slice().sort((x, y) => x - y);
+    const pyth = Math.abs(sides[0] * sides[0] + sides[1] * sides[1] - sides[2] * sides[2]);
+    const isRight = pyth <= 1e-6 * Math.max(1, sides[2] * sides[2]);
+    const isIso = approx(a, b) || approx(b, c) || approx(a, c);
+    if (isRight && isIso) return '△ vuông cân';
+    if (isRight) return '△ vuông';
+    if (isIso) return '△ cân';
+    const maxAng = Math.max(...m.angles.map(x => x.deg));
+    return '△ thường' + (maxAng > 90 ? ' (tù)' : ' (nhọn)');
+  }
+  const map = {
+    quad_rect: 'Hình chữ nhật', quad_square: 'Hình vuông', quad_para: 'Hình bình hành',
+    quad_rhombus_diag: 'Hình thoi', quad_rhombus_side: 'Hình thoi',
+    quad_trap: 'Hình thang cân', quad_trap_general: 'Hình thang', quad_general: 'Tứ giác lồi',
+  };
+  return map[defKey] || 'Tứ giác';
+}
+/** Thông tin thêm: đường cao / trung tuyến / bán kính (tam giác), đường chéo (tứ giác). */
+function extraLines(defKey, shape, m) {
+  const defX = SHAPE_DEFS[defKey];
+  if (defX && defX.solid3D) return defX.extra3D ? defX.extra3D(shape, m) : [];
+  const lines = [];
+  if (shape.order.length === 3) {
+    const a = edgeLen(m, 'B', 'C'), b = edgeLen(m, 'A', 'C'), c = edgeLen(m, 'A', 'B');
+    const s = (a + b + c) / 2;
+    lines.push('Đường cao: h<sub>a</sub> = <b>' + fmt(2 * m.area / a) + '</b>, h<sub>b</sub> = <b>' + fmt(2 * m.area / b) + '</b>, h<sub>c</sub> = <b>' + fmt(2 * m.area / c) + '</b>');
+    const ma = 0.5 * Math.sqrt(Math.max(0, 2 * b * b + 2 * c * c - a * a));
+    const mb = 0.5 * Math.sqrt(Math.max(0, 2 * a * a + 2 * c * c - b * b));
+    const mc = 0.5 * Math.sqrt(Math.max(0, 2 * a * a + 2 * b * b - c * c));
+    lines.push('Trung tuyến: m<sub>a</sub> = <b>' + fmt(ma) + '</b>, m<sub>b</sub> = <b>' + fmt(mb) + '</b>, m<sub>c</sub> = <b>' + fmt(mc) + '</b>');
+    if (m.area > EPS) {
+      lines.push('Bán kính đường tròn nội tiếp r = S/s = <b>' + fmt(m.area / s) + '</b>; ngoại tiếp R = abc/(4S) = <b>' + fmt(a * b * c / (4 * m.area)) + '</b>');
+    }
+  } else {
+    const diagonals = [['A', 'C'], ['B', 'D']].filter(([x, y]) => shape.points[x] && shape.points[y]);
+    for (const [x, y] of diagonals) lines.push('Đường chéo ' + x + y + ' = <b>' + fmt(dist(shape.points[x], shape.points[y])) + '</b>');
+  }
+  return lines;
+}
+
+/* ---------- Bàn phím ký hiệu toán học ---------- */
+const SYMBOL_CATEGORIES = [
+  {
+    name: 'Hình học',
+    items: [
+      { s: '△', insert: '△' }, { s: '∠', insert: '∠' }, { s: '⊥', insert: '⊥' }, { s: '∥', insert: '∥' },
+      { s: '°', insert: '°' }, { s: '⌒', insert: '⌒' }, { s: '⏥', insert: '⏥' }, { s: '⬠', insert: '⬠' },
+      { s: '⬟', insert: '⬟' }, { s: '⬡', insert: '⬡' }, { s: 'O', insert: 'O' }, { s: 'I', insert: 'I' },
+    ],
+  },
+  {
+    name: 'Chèn nhanh cụm đề bài',
+    items: [
+      { s: '△ABC', insert: '△ABC', small: 'tam giác' },
+      { s: 'vuông tại A', insert: 'vuông tại A' },
+      { s: 'AB ⊥ AC', insert: 'AB ⊥ AC' },
+      { s: 'AB ∥ CD', insert: 'AB ∥ CD' },
+      { s: '∠ABC = 90°', insert: '∠ABC = 90°' },
+      { s: 'AB = AC', insert: 'AB = AC' },
+      { s: 'S =', insert: 'S = ' },
+      { s: 'P =', insert: 'P = ' },
+    ],
+  },
+  {
+    name: 'Phép toán & quan hệ',
+    items: ['+', '−', '×', '÷', '=', '≠', '≈', '<', '>', '≤', '≥', '±', '√', '²', '³', 'π', '∞', '→', '⇒', '↔', '∈'].map(s => ({ s, insert: s })),
+  },
+  {
+    name: 'Chữ Hy Lạp & tập hợp',
+    items: ['α', 'β', 'γ', 'θ', 'λ', 'φ', 'Δ', 'Σ', '∀', '∃', '∉', '⊂', '⊃', '∪', '∩', '∅', '·', '…'].map(s => ({ s, insert: s })),
+  },
+];
+
+/* ---------- Phân tích đề bài văn bản tự do -> dữ kiện dựng hình ---------- */
+/** Đọc biểu thức số kiểu đề bài: 5 | 3,5 | 3/2 | 2√3 | √3 | 2 căn 3 */
+function parseNumExpr(s) {
+  if (s == null) return NaN;
+  let t = String(s).trim().replace(/\s+/g, ' ');
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s*căn\s*(\d+(?:[.,]\d+)?)/gi, '$1√$2').replace(/căn\s*(\d+(?:[.,]\d+)?)/gi, '√$1');
+  const m = t.match(/^(\d+(?:[.,]\d+)?)?\s*(?:√\s*(\d+(?:[.,]\d+)?))?(?:\s*\/\s*(\d+(?:[.,]\d+)?))?\s*$/);
+  if (!m || (m[1] == null && m[2] == null)) {
+    const m2 = t.match(/(\d+(?:[.,]\d+)?)/);
+    return m2 ? parseFloat(m2[1].replace(',', '.')) : NaN;
+  }
+  let v = m[1] != null ? parseFloat(m[1].replace(',', '.')) : 1;
+  if (m[2]) v *= Math.sqrt(parseFloat(m[2].replace(',', '.')));
+  if (m[3]) v /= parseFloat(m[3].replace(',', '.'));
+  return v;
+}
+const NUM_RE = '\\d+(?:[.,]\\d+)?(?:\\s*/\\s*\\d+(?:[.,]\\d+)?)?(?:\\s*√\\s*\\d+(?:[.,]\\d+)?)?|√\\s*\\d+(?:[.,]\\d+)?';
+/**
+ * Đọc nguyên văn đề bài: nhận dạng loại hình + trích xuất các đoạn thẳng/góc,
+ * ánh xạ sang một SHAPE_DEFS kèm values. Thiếu dữ kiện nào sẽ được liệt kê
+ * trong `missing` để giao diện cảnh báo (và dùng mặc định của form).
+ */
+function parseProblem(raw) {
+  const text = String(raw || '').replace(/[’‘]/g, '′').replace(/điểm\s*0(?![\d.,])/gi, 'điểm O');
+  const low = text.toLowerCase();
+  const segs = {};
+  let mm;
+  const segRe = new RegExp('([A-Z]′?[A-Z]′?)\\s*(?:=|bằng|dài)\\s*(' + NUM_RE + ')', 'g');
+  while ((mm = segRe.exec(text))) {
+    const k = mm[1].replace(/\s+/g, ''), v = parseNumExpr(mm[2]);
+    if (Number.isFinite(v) && segs[k] == null) segs[k] = v;
+  }
+  const segRe2 = new RegExp('(?:độ dài|cạnh|đoạn thẳng)\\s+([A-Z]′?[A-Z]′?)\\s*(?:là|bằng|=)?\\s*(' + NUM_RE + ')', 'g');
+  while ((mm = segRe2.exec(text))) {
+    const k = mm[1].replace(/\s+/g, ''), v = parseNumExpr(mm[2]);
+    if (Number.isFinite(v) && segs[k] == null) segs[k] = v;
+  }
+  const angles = {}, angleAtVertex = {};
+  const angRe = /(?:∠|góc)\s*([A-Z]′?(?:[A-Z]′?){0,2})\s*(?:=|bằng)\s*(\d+(?:[.,]\d+)?)/g;
+  while ((mm = angRe.exec(text))) {
+    const d = parseFloat(mm[2].replace(',', '.'));
+    if (!Number.isFinite(d)) continue;
+    const cleaned = mm[1].replace(/\s+/g, '').replace(/′/g, '');
+    angles[cleaned] = d;
+    if (cleaned.length === 1) angleAtVertex[cleaned] = d;
+    else if (cleaned.length === 3) angleAtVertex[cleaned[1]] = d;
+  }
+  const seg2 = (a, b) => (segs[a + b] != null ? segs[a + b] : (segs[b + a] != null ? segs[b + a] : NaN));
+  const matchNum = re => { const m = text.match(re); return m ? parseNumExpr(m[1]) : NaN; };
+  let sideG = matchNum(new RegExp('cạnh\\s+(?:đáy\\s+)?(?:bằng\\s+|là\\s+|=\\s*)?(' + NUM_RE + ')', 'i'));
+  if (!Number.isFinite(sideG)) sideG = matchNum(new RegExp('đáy\\s+(?:bằng|là|=)\\s*(' + NUM_RE + ')', 'i'));
+  const dayLon = matchNum(new RegExp('đáy lớn[^0-9√]{0,25}(' + NUM_RE + ')', 'i'));
+  const dayNho = matchNum(new RegExp('đáy nhỏ[^0-9√]{0,25}(' + NUM_RE + ')', 'i'));
+  const chieuCao = matchNum(new RegExp('chiều cao[^0-9√]{0,25}(' + NUM_RE + ')', 'i'));
+  const missing = [];
+  // Nhận xét riêng cho mẫu đề kinh điển: chiếu O lên (SAD) theo phương SB trên đáy hình bình hành
+  let note = '';
+  if (/hình chiếu song song/.test(low) && /\(sad\)/.test(low.replace(/\s/g, '')) && seg2NoteSB(low)) {
+    note = 'Hình chiếu song song của O lên (SAD) theo phương SB là <b>trung điểm của SD</b> (điểm M trên hình): trong △SBD, OM là đường trung bình nên OM ∥ SB và M ∈ SD ⊂ (SAD).';
+  }
+  function seg2NoteSB(l) { return /sb/.test(l); }
+  function fill(key, spec) {
+    const def = SHAPE_DEFS[key];
+    const values = {};
+    for (const f of def.fields) {
+      const cands = (spec && spec[f.id]) || [];
+      let v = cands.find(x => typeof x === 'number' && Number.isFinite(x));
+      if (v == null) { v = f.def; missing.push(f.label); }
+      values[f.id] = v;
+    }
+    const hasNums = Object.keys(segs).length > 0 || Number.isFinite(sideG) || Number.isFinite(chieuCao);
+    const asksCalc = /tính\s+(thể tích|diện tích|chu vi|độ dài|khoảng cách)/.test(low);
+    const is3DP = /chóp|lăng trụ|tứ diện|hộp|lập phương/.test(low);
+    // Toán lớp 11 chủ yếu là chứng minh bằng định lý/tính chất: mặc định chế độ cấu hình,
+    // chỉ tính số khi đề vừa yêu cầu tính toán vừa có số đo cụ thể.
+    const schematic = !hasNums || (is3DP && !asksCalc);
+    const recognized = !(key === 'tri_sss' && Object.keys(segs).length === 0 && !/tam giác|△/.test(text));
+    return { key: key, values: values, missing: missing, segs: segs, angles: angles, note: note, schematic: schematic, recognized: recognized };
+  }
+  const A_ = 'A′', B_ = 'B′';
+  const has = re => re.test(low);
+  const angA = [angles['BAD'], angleAtVertex['A']];
+  const hPrism = [seg2('A', A_), chieuCao];
+
+  /* --- 3D trước (chứa nhiều từ khoá 2D nên phải xét trước) --- */
+  if (has(/tứ diện đều/)) {
+    return fill('tetra_reg', { a: [seg2('A', 'B'), seg2('S', 'A'), sideG] });
+  }
+  if (has(/tứ diện/)) {
+    const saPerp = has(/sa\s*⊥/) || has(/sa\s+vuông góc/);
+    if (saPerp || (Number.isFinite(seg2('S', 'A')) && Number.isFinite(seg2('A', 'B')) && Number.isFinite(seg2('A', 'C')) && !Number.isFinite(seg2('S', 'B')))) {
+      return fill('tetra_right', { AB: [seg2('A', 'B')], AC: [seg2('A', 'C')], SA: [seg2('S', 'A'), chieuCao] });
+    }
+    return fill('tetra_general', {
+      AB: [seg2('A', 'B')], AC: [seg2('A', 'C')], BC: [seg2('B', 'C')],
+      SA: [seg2('S', 'A')], SB: [seg2('S', 'B')], SC: [seg2('S', 'C')],
+    });
+  }
+  if (has(/chóp cụt/)) {
+    return fill('frustum3', {
+      a: [seg2('A', 'B'), dayLon, sideG], a1: [seg2(A_, B_), dayNho],
+      h: [seg2('O', 'O′'), chieuCao],
+    });
+  }
+  if (has(/chóp/)) {
+    if (has(/bình hành/)) {
+      return fill('pyr_para', { AB: [seg2('A', 'B')], AD: [seg2('A', 'D'), seg2('B', 'C')], angA: angA, h: [seg2('S', 'O'), chieuCao] });
+    }
+    const isQuad = has(/tứ giác/) || /S\.\s*ABCD/.test(text);
+    return fill(isQuad ? 'pyr4' : 'pyr3', {
+      a: [seg2('A', 'B'), seg2('B', 'C'), sideG],
+      h: [seg2('S', 'O'), chieuCao],
+    });
+  }
+  if (has(/lăng trụ/)) {
+    if (has(/bình hành/)) {
+      return fill('prism_para', { AB: [seg2('A', 'B')], AD: [seg2('A', 'D'), seg2('B', 'C')], angA: angA, h: hPrism });
+    }
+    const isQuad = has(/hình vuông/) || has(/tứ giác/) || /ABCD/.test(text);
+    return fill(isQuad ? 'prism4' : 'prism3', { a: [seg2('A', 'B'), seg2('B', 'C'), sideG], h: hPrism });
+  }
+  if (has(/lập phương/)) {
+    return fill('cube3', { a: [seg2('A', 'B'), seg2('A', A_), sideG] });
+  }
+  if (has(/hộp/)) {
+    return fill('cuboid', { AB: [seg2('A', 'B'), sideG], AD: [seg2('A', 'D'), seg2('B', 'C')], h: hPrism });
+  }
+
+  /* --- 2D --- */
+  if (has(/hình vuông/)) {
+    return fill('quad_square', { a: [seg2('A', 'B'), seg2('A', 'D'), sideG] });
+  }
+  if (has(/hình chữ nhật/)) {
+    return fill('quad_rect', { AB: [seg2('A', 'B')], AD: [seg2('A', 'D'), seg2('B', 'C')] });
+  }
+  if (has(/hình thoi/)) {
+    const ac = seg2('A', 'C'), bd = seg2('B', 'D');
+    if (Number.isFinite(ac) && Number.isFinite(bd)) return fill('quad_rhombus_diag', { AC: [ac], BD: [bd] });
+    return fill('quad_rhombus_side', { a: [seg2('A', 'B'), sideG], angA: angA });
+  }
+  if (has(/bình hành/)) {
+    return fill('quad_para', { AB: [seg2('A', 'B')], AD: [seg2('A', 'D'), seg2('B', 'C')], angA: angA });
+  }
+  if (has(/hình thang/)) {
+    const dc = [seg2('D', 'C'), dayLon], ab = [seg2('A', 'B'), dayNho];
+    if (has(/cân/)) return fill('quad_trap', { DC: dc, AB: ab, AD: [seg2('A', 'D'), seg2('B', 'C')] });
+    return fill('quad_trap_general', { DC: dc, AB: ab, AD: [seg2('A', 'D')], BC: [seg2('B', 'C')] });
+  }
+  if (has(/tứ giác/) || (Number.isFinite(seg2('A', 'C')) && Number.isFinite(seg2('A', 'D')) && Number.isFinite(seg2('C', 'D')))) {
+    return fill('quad_general', {
+      AB: [seg2('A', 'B')], BC: [seg2('B', 'C')], CD: [seg2('C', 'D')], DA: [seg2('D', 'A')], AC: [seg2('A', 'C')],
+    });
+  }
+
+  /* --- Tam giác --- */
+  const ab = seg2('A', 'B'), ac = seg2('A', 'C'), bc = seg2('B', 'C');
+  if (has(/đều/)) {
+    return fill('tri_equi', { a: [ab, bc, ac, sideG] });
+  }
+  let rightV = null;
+  const mR = text.match(/vuông tại\s*\(?\s*([A-Z])\b/);
+  if (mR) rightV = mR[1];
+  if (!rightV) {
+    const mP = text.match(/([A-Z]′?)([A-Z]′?)\s*⊥\s*\(?\s*([A-Z]′?)([A-Z]′?)/);
+    if (mP) {
+      const s1 = (mP[1] + mP[2]).replace(/′/g, ''), s2 = (mP[3] + mP[4]).replace(/′/g, '');
+      for (const ch of s1) if (s2.indexOf(ch) >= 0) { rightV = ch; break; }
+    }
+  }
+  const sortKey = (x, y) => [x, y].sort().join('');
+  if (rightV && ['A', 'B', 'C'].indexOf(rightV) >= 0) {
+    const others = ['A', 'B', 'C'].filter(x => x !== rightV);
+    const leg1 = seg2(rightV, others[0]), leg2 = seg2(rightV, others[1]), hyp = seg2(others[0], others[1]);
+    if (rightV === 'A') {
+      if (Number.isFinite(leg1) && Number.isFinite(leg2)) return fill('tri_right_legs', { AB: [leg1], AC: [leg2] });
+      if (Number.isFinite(hyp) && Number.isFinite(leg1)) return fill('tri_right_hyp', { BC: [hyp], AB: [leg1] });
+      if (Number.isFinite(hyp) && Number.isFinite(leg2)) return fill('tri_right_hyp', { BC: [hyp], AB: [leg2] });
+      // thiếu dữ kiện: vẫn dùng dạng chuyên biệt để cảnh báo đúng trường còn thiếu
+      if (Number.isFinite(leg1) || Number.isFinite(leg2)) return fill('tri_right_legs', { AB: [leg1], AC: [leg2] });
+      if (Number.isFinite(hyp)) return fill('tri_right_hyp', { BC: [hyp] });
+    }
+    const pair = {};
+    pair[sortKey('A', 'B')] = ab; pair[sortKey('A', 'C')] = ac; pair[sortKey('B', 'C')] = bc;
+    const hk = sortKey(others[0], others[1]), l1k = sortKey(rightV, others[0]), l2k = sortKey(rightV, others[1]);
+    if (!Number.isFinite(pair[hk]) && Number.isFinite(pair[l1k]) && Number.isFinite(pair[l2k])) pair[hk] = Math.sqrt(pair[l1k] * pair[l1k] + pair[l2k] * pair[l2k]);
+    else if (!Number.isFinite(pair[l1k]) && Number.isFinite(pair[hk]) && Number.isFinite(pair[l2k])) pair[l1k] = Math.sqrt(Math.max(0, pair[hk] * pair[hk] - pair[l2k] * pair[l2k]));
+    else if (!Number.isFinite(pair[l2k]) && Number.isFinite(pair[hk]) && Number.isFinite(pair[l1k])) pair[l2k] = Math.sqrt(Math.max(0, pair[hk] * pair[hk] - pair[l1k] * pair[l1k]));
+    return fill('tri_sss', { AB: [pair['AB']], AC: [pair['AC']], BC: [pair['BC']] });
+  }
+  const mI = text.match(/cân tại\s*\(?\s*([A-Z])\b/);
+  if (mI && ['A', 'B', 'C'].indexOf(mI[1]) >= 0) {
+    const X = mI[1];
+    const o = ['A', 'B', 'C'].filter(v => v !== X);
+    const eq1 = seg2(X, o[0]), eq2 = seg2(X, o[1]), base = seg2(o[0], o[1]);
+    if (X === 'A') return fill('tri_iso', { AB: [eq1, eq2], BC: [base] });
+    const pair = {};
+    pair[sortKey('A', 'B')] = Number.isFinite(ab) ? ab : (X === 'A' || X === 'B' ? eq1 : eq2);
+    pair[sortKey('A', 'C')] = Number.isFinite(ac) ? ac : (X === 'A' ? eq1 : (X === 'C' ? eq2 : base));
+    if (X === 'B') pair[sortKey('A', 'C')] = Number.isFinite(ac) ? ac : base;
+    if (X === 'C') pair[sortKey('A', 'B')] = Number.isFinite(ab) ? ab : base;
+    pair[sortKey('B', 'C')] = Number.isFinite(bc) ? bc : base;
+    return fill('tri_sss', { AB: [pair['AB']], AC: [pair['AC']], BC: [pair['BC']] });
+  }
+  if (Number.isFinite(ab) && Number.isFinite(ac) && Number.isFinite(bc)) {
+    return fill('tri_sss', { AB: [ab], AC: [ac], BC: [bc] });
+  }
+  // dạng SAS: hai cạnh kề nhau + góc xen giữa -> suy cạnh thứ ba bằng định lý cos
+  const pairLens = { AB: ab, AC: ac, BC: bc };
+  for (const V of ['A', 'B', 'C']) {
+    const o = ['A', 'B', 'C'].filter(x => x !== V);
+    const l1 = seg2(V, o[0]), l2 = seg2(V, o[1]), ang = angleAtVertex[V];
+    if (Number.isFinite(l1) && Number.isFinite(l2) && Number.isFinite(ang)) {
+      const third = Math.sqrt(Math.max(0, l1 * l1 + l2 * l2 - 2 * l1 * l2 * Math.cos(ang * Math.PI / 180)));
+      pairLens[sortKey(o[0], o[1])] = third;
+      pairLens[sortKey(V, o[0])] = l1;
+      pairLens[sortKey(V, o[1])] = l2;
+      return fill('tri_sss', { AB: [pairLens['AB']], AC: [pairLens['AC']], BC: [pairLens['BC']] });
+    }
+  }
+  return fill('tri_sss', { AB: [ab], AC: [ac], BC: [bc] });
+}
+
+/* Export lõi để test bằng Node (không ảnh hưởng trình duyệt) */
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { P, dist, polygonArea, angleAt, pointFromDistances, pointFrom3Distances, SHAPE_DEFS, measure, measure3D, faceAreaOf, classify, edgeLen, fmt, parseProblem, parseNumExpr };
+}
+
+/* ---------- 2. GIAO DIỆN (chỉ chạy trong trình duyệt) ---------- */
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const svg = $('draw');
+  const VW = 800, VH = 560, MARGIN = 70;
+  const state = { key: null, shape: null, measured: null, values: null, T: null, dragging: null, schematic: false, parsedText: null, cropSrcImg: null, croppedDataUrl: null };
+
+  function showMsg(text, ok) {
+    const box = $('msgBox');
+    box.textContent = text;
+    box.className = 'msg ' + (ok ? 'ok' : 'err');
+  }
+
+  /* --- Khởi tạo select hình + form + bài mẫu --- */
+  function renderShapeOptions() {
+    const sel = $('shapeSelect');
+    let html = '', lastGroup = null;
+    for (const [key, def] of Object.entries(SHAPE_DEFS)) {
+      if (def.group !== lastGroup) { if (lastGroup !== null) html += '</optgroup>'; html += '<optgroup label="' + def.group + '">'; lastGroup = def.group; }
+      html += '<option value="' + key + '">' + def.name + '</option>';
+    }
+    html += '</optgroup>';
+    sel.innerHTML = html;
+    sel.value = 'tri_right_legs';
+  }
+  function renderFieldsAndPresets() {
+    const def = SHAPE_DEFS[state.key];
+    const wrap = $('fields');
+    wrap.innerHTML = def.fields.map(f =>
+      '<div class="' + (f.full ? 'full' : '') + '"><label class="fieldLbl" for="fld_' + f.id + '">' + f.label + '</label>' +
+      '<input type="number" id="fld_' + f.id + '" value="' + f.def + '" step="any" min="0" inputmode="decimal"></div>'
+    ).join('');
+    $('shapeHint').textContent = def.hint || '';
+    const psel = $('presetSelect');
+    psel.innerHTML = '<option value="">— Tự nhập theo form —</option>' +
+      def.presets.map((p, i) => '<option value="' + i + '">' + p.name + '</option>').join('');
+    wrap.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { state.parsedText = null; solve(true); } });
+      inp.addEventListener('change', () => { state.parsedText = null; solve(true); });
+    });
+  }
+  function readParams() {
+    const def = SHAPE_DEFS[state.key];
+    const values = {};
+    for (const f of def.fields) {
+      const raw = document.getElementById('fld_' + f.id).value;
+      values[f.id] = f.id.startsWith('ang') ? angleNum(raw, f.label) : posNum(raw, f.label);
+    }
+    return values;
+  }
+
+  /* --- Biến đổi toạ độ toán học -> SVG (giữ tỉ lệ, y toán học hướng lên) --- */
+  function fitTransform(shape) {
+    const pts = shape.order.map(n => shape.points[n]);
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const bw = Math.max(maxX - minX, EPS), bh = Math.max(maxY - minY, EPS);
+    const s = Math.min((VW - 2 * MARGIN) / bw, (VH - 2 * MARGIN) / bh);
+    const tx = MARGIN + ((VW - 2 * MARGIN) - bw * s) / 2 - minX * s;
+    const top = MARGIN + ((VH - 2 * MARGIN) - bh * s) / 2;
+    return { s, tx, top, maxY };
+  }
+  function toSVG(p) {
+    const T = state.T;
+    return { x: T.tx + p.x * T.s, y: T.top + (T.maxY - p.y) * T.s };
+  }
+  function fromClientToMath(ev) {
+    const rect = svg.getBoundingClientRect();
+    const sx = (ev.clientX - rect.left) * VW / rect.width;
+    const sy = (ev.clientY - rect.top) * VH / rect.height;
+    const T = state.T;
+    return { x: (sx - T.tx) / T.s, y: T.maxY - (sy - T.top) / T.s };
+  }
+
+  /* --- Vẽ SVG --- */
+  const FILL = '#dbeafe';
+  function draw() {
+    if (!state.shape) return;
+    if (SHAPE_DEFS[state.key] && SHAPE_DEFS[state.key].solid3D) { draw3D(); return; }
+    const shape = state.shape, m = state.measured;
+    const names = shape.order;
+    const sp = {}; names.forEach(n => sp[n] = toSVG(shape.points[n]));
+    const centroidSvg = names.map(n => sp[n]).reduce((a, p) => ({ x: a.x + p.x / names.length, y: a.y + p.y / names.length }), { x: 0, y: 0 });
+    const unit = v => { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; };
+    const opt = { lengths: state.schematic ? false : $('optLengths').checked, angles: $('optAngles').checked, ticks: $('optTicks').checked, grid: $('optGrid').checked, fill: $('optFill').checked };
+    let h = '';
+
+    if (opt.grid) {
+      h += '<defs><pattern id="gp" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.5" fill="#dbe3ef"/></pattern></defs>';
+      h += '<rect x="0" y="0" width="' + VW + '" height="' + VH + '" fill="url(#gp)"/>';
+    }
+    const polyPts = names.map(n => sp[n].x.toFixed(1) + ',' + sp[n].y.toFixed(1)).join(' ');
+    h += '<polygon points="' + polyPts + '" fill="' + (opt.fill ? FILL : 'none') + '" fill-opacity="0.75" stroke="#1e3a5f" stroke-width="3" stroke-linejoin="round"/>';
+
+    /* cạnh song song: mũi tên > ở giữa cạnh */
+    const def = SHAPE_DEFS[state.key];
+    if (def.parallelGroups) {
+      for (const group of def.parallelGroups) {
+        group.forEach(([a, b], gi) => {
+          const pa = sp[a], pb = sp[b];
+          for (let k = 0; k <= gi; k++) {
+            const t = gi === 0 ? 0.5 : (k === 0 ? 0.38 : 0.62);
+            const mid = { x: pa.x + (pb.x - pa.x) * t, y: pa.y + (pb.y - pa.y) * t };
+            const d = unit(sub(pb, pa)), perp = { x: -d.y, y: d.x };
+            const tip = add(mid, mul(d, 7));
+            const w1 = add(add(mid, mul(d, -2)), mul(perp, 6));
+            const w2 = add(add(mid, mul(d, -2)), mul(perp, -6));
+            h += '<polyline points="' + w1.x.toFixed(1) + ',' + w1.y.toFixed(1) + ' ' + tip.x.toFixed(1) + ',' + tip.y.toFixed(1) + ' ' + w2.x.toFixed(1) + ',' + w2.y.toFixed(1) + '" fill="none" stroke="#0d9488" stroke-width="2.4" stroke-linecap="round"/>';
+          }
+        });
+      }
+    }
+
+    /* ký hiệu cạnh bằng nhau: số vạch tăng dần theo từng nhóm */
+    if (opt.ticks) {
+      const buckets = new Map();
+      m.edges.forEach(e => {
+        const key = Math.round(e.length * 1000);
+        if (!buckets.has(key)) buckets.set(key, []);
+        buckets.get(key).push(e);
+      });
+      let tickN = 0;
+      for (const group of buckets.values()) {
+        if (group.length < 2) continue;
+        tickN++;
+        for (const e of group) {
+          const pa = sp[e.from], pb = sp[e.to];
+          const d = unit(sub(pb, pa)), perp = { x: -d.y, y: d.x };
+          for (let k = 0; k < tickN; k++) {
+            const off = (k - (tickN - 1) / 2) * 13;
+            const c = add(mul(add(pa, pb), 0.5), mul(d, off));
+            const t1 = add(c, mul(perp, 7)), t2 = add(c, mul(perp, -7));
+            h += '<line x1="' + t1.x.toFixed(1) + '" y1="' + t1.y.toFixed(1) + '" x2="' + t2.x.toFixed(1) + '" y2="' + t2.y.toFixed(1) + '" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>';
+          }
+        }
+      }
+    }
+
+    /* góc vuông, cung góc + nhãn góc, nhãn cạnh */
+    names.forEach((n, i) => {
+      const prev = names[(i - 1 + names.length) % names.length];
+      const nxt = names[(i + 1) % names.length];
+      const v = sp[n], pa = sp[prev], pb = sp[nxt];
+      const deg = m.angles[i].deg;
+      if (opt.angles) {
+        const ua = unit(sub(pa, v)), ub = unit(sub(pb, v));
+        if (Math.abs(deg - 90) <= 0.6) {
+          const d = 17;
+          const p1 = add(v, mul(ua, d)), p2 = add(v, mul(ub, d));
+          const corner = add(p1, mul(ub, d));
+          h += '<path d="M ' + p1.x.toFixed(1) + ' ' + p1.y.toFixed(1) + ' L ' + corner.x.toFixed(1) + ' ' + corner.y.toFixed(1) + ' L ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1) + '" fill="none" stroke="#7c3aed" stroke-width="2.2"/>';
+        } else if (deg > 4 && deg < 176) {
+          const r = 30;
+          const p1 = add(v, mul(ua, r)), p2 = add(v, mul(ub, r));
+          let delta = Math.atan2(ub.y, ub.x) - Math.atan2(ua.y, ua.x);
+          while (delta > Math.PI) delta -= 2 * Math.PI;
+          while (delta < -Math.PI) delta += 2 * Math.PI;
+          const sweep = delta > 0 ? 1 : 0;
+          h += '<path d="M ' + p1.x.toFixed(1) + ' ' + p1.y.toFixed(1) + ' A ' + r + ' ' + r + ' 0 ' + (Math.abs(delta) > Math.PI * 0.98 ? 1 : 0) + ' ' + sweep + ' ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1) + '" fill="none" stroke="#7c3aed" stroke-width="2"/>';
+          const bis = unit(add(ua, ub));
+          const lp = add(v, mul(bis, 46));
+          if (!state.schematic) h += '<text x="' + lp.x.toFixed(1) + '" y="' + lp.y.toFixed(1) + '" font-size="15" font-weight="700" fill="#6d28d9" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke" stroke="#ffffff" stroke-width="4">' + fmt(deg) + '°</text>';
+        }
+      }
+    });
+    if (opt.lengths) {
+      for (const e of m.edges) {
+        const pa = sp[e.from], pb = sp[e.to];
+        const mid = mul(add(pa, pb), 0.5);
+        const out = unit(sub(mid, centroidSvg));
+        const lp = add(mid, mul(out, 17));
+        h += '<text x="' + lp.x.toFixed(1) + '" y="' + lp.y.toFixed(1) + '" font-size="16" font-weight="700" fill="#1e3a5f" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke" stroke="#ffffff" stroke-width="5">' + e.from + e.to + ' = ' + fmt(e.length) + '</text>';
+      }
+    }
+
+    /* đỉnh + nhãn đỉnh */
+    for (const n of names) {
+      const p = sp[n];
+      const out = unit(sub(p, centroidSvg));
+      const lp = add(p, mul(out, 24));
+      h += '<text x="' + lp.x.toFixed(1) + '" y="' + lp.y.toFixed(1) + '" font-size="22" font-weight="800" fill="#16233a" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke" stroke="#ffffff" stroke-width="5">' + n + '</text>';
+      h += '<circle class="vtx" data-pt="' + n + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="9" fill="#ffffff" stroke="#4f46e5" stroke-width="3.5"/>';
+    }
+    svg.innerHTML = h;
+  }
+
+  /* --- Vẽ khối 3D theo phép chiếu song song (cabinet) --- */
+  function unit2(v) { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; }
+  function dispNameOf(shape, key) { return (shape.display && shape.display[key]) || key; }
+  function arcSVG(v, pa, pb, r) {
+    const ua = unit2(sub(pa, v)), ub = unit2(sub(pb, v));
+    const p1 = add(v, mul(ua, r)), p2 = add(v, mul(ub, r));
+    let delta = Math.atan2(ub.y, ub.x) - Math.atan2(ua.y, ua.x);
+    while (delta > Math.PI) delta -= 2 * Math.PI;
+    while (delta < -Math.PI) delta += 2 * Math.PI;
+    const sweep = delta > 0 ? 1 : 0;
+    const bis = unit2(add(ua, ub));
+    const lp = add(v, mul(bis, r + 17));
+    return { d: 'M ' + p1.x.toFixed(1) + ' ' + p1.y.toFixed(1) + ' A ' + r + ' ' + r + ' 0 ' + (Math.abs(delta) > Math.PI * 0.98 ? 1 : 0) + ' ' + sweep + ' ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1), lx: lp.x, ly: lp.y };
+  }
+  function ticksSVG(edges, sp) {
+    const buckets = new Map();
+    for (const e of edges) {
+      const key = Math.round(e.length * 1000);
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(e);
+    }
+    let out = '', tickN = 0;
+    for (const group of buckets.values()) {
+      if (group.length < 2) continue;
+      tickN++;
+      for (const e of group) {
+        const pa = sp[e.from], pb = sp[e.to];
+        if (!pa || !pb) continue;
+        const d = unit2(sub(pb, pa)), perp = { x: -d.y, y: d.x };
+        for (let k = 0; k < tickN; k++) {
+          const off = (k - (tickN - 1) / 2) * 12;
+          const c = add(mul(add(pa, pb), 0.5), mul(d, off));
+          const t1 = add(c, mul(perp, 6)), t2 = add(c, mul(perp, -6));
+          out += '<line x1="' + t1.x.toFixed(1) + '" y1="' + t1.y.toFixed(1) + '" x2="' + t2.x.toFixed(1) + '" y2="' + t2.y.toFixed(1) + '" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>';
+        }
+      }
+    }
+    return out;
+  }
+  function draw3D() {
+    const shape = state.shape, m = state.measured;
+    const K = 0.3536; // hệ số trục y trong phép chiếu cabinet (45°, tỉ lệ 0,5)
+    const raw = {};
+    for (const key of Object.keys(shape.points)) {
+      const p = shape.points[key];
+      raw[key] = { x: p.x + K * p.y, y: -((p.z || 0) + K * p.y) };
+    }
+    const rpts = Object.values(raw);
+    const minX = Math.min(...rpts.map(p => p.x)), maxX = Math.max(...rpts.map(p => p.x));
+    const minY = Math.min(...rpts.map(p => p.y)), maxY = Math.max(...rpts.map(p => p.y));
+    const bw = Math.max(maxX - minX, EPS), bh = Math.max(maxY - minY, EPS);
+    const s = Math.min((VW - 2 * MARGIN) / bw, (VH - 2 * MARGIN) / bh);
+    const tx = MARGIN + ((VW - 2 * MARGIN) - bw * s) / 2 - minX * s;
+    const ty = MARGIN + ((VH - 2 * MARGIN) - bh * s) / 2 - minY * s;
+    const sp = {};
+    for (const key of Object.keys(raw)) sp[key] = { x: tx + raw[key].x * s, y: ty + raw[key].y * s };
+
+    const opt = { lengths: state.schematic ? false : $('optLengths').checked, angles: $('optAngles').checked, ticks: $('optTicks').checked, grid: $('optGrid').checked, fill: $('optFill').checked };
+    const viewDir = { x: K, y: -1, z: K };
+    const depthOf = p => viewDir.x * p.x + viewDir.y * p.y + viewDir.z * (p.z || 0);
+    const lightDir = (() => { const v = { x: -0.45, y: -0.55, z: 0.7 }; const l = Math.hypot(v.x, v.y, v.z); return { x: v.x / l, y: v.y / l, z: v.z / l }; })();
+    const facesO = orientFaces(shape);
+    const faceInfo = facesO.map(verts => {
+      const pts3 = verts.map(n => shape.points[n]);
+      const n = newellNormal(pts3);
+      const nl = Math.hypot(n.x, n.y, n.z) || 1;
+      const nu = { x: n.x / nl, y: n.y / nl, z: n.z / nl };
+      const shade = 0.70 + 0.42 * Math.max(0, dot3(nu, lightDir));
+      const col = [Math.round(186 * shade), Math.round(214 * shade), Math.round(252 * shade)];
+      return {
+        verts: verts, visible: dot3(n, viewDir) > 0, depth: depthOf(centroidOf(pts3)),
+        fill: 'rgb(' + Math.min(255, col[0]) + ',' + Math.min(255, col[1]) + ',' + Math.min(255, col[2]) + ')',
+      };
+    });
+    const fkey = a => a.slice().sort().join('|');
+    const visByFace = new Map(faceInfo.map(f => [fkey(f.verts), f.visible]));
+    const edgeFaces = new Map();
+    facesO.forEach(fv => {
+      for (let i = 0; i < fv.length; i++) {
+        const a = fv[i], b = fv[(i + 1) % fv.length];
+        const ek = [a, b].sort().join('|');
+        if (!edgeFaces.has(ek)) edgeFaces.set(ek, []);
+        edgeFaces.get(ek).push(fkey(fv));
+      }
+    });
+
+    let h = '';
+    if (opt.grid) {
+      h += '<defs><pattern id="gp" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.5" fill="#dbe3ef"/></pattern></defs>';
+      h += '<rect x="0" y="0" width="' + VW + '" height="' + VH + '" fill="url(#gp)"/>';
+    }
+    // tô mặt theo thứ tự xa -> gần (thuật toán họa sĩ)
+    const sortedFaces = faceInfo.slice().sort((a, b) => a.depth - b.depth);
+    for (const f of sortedFaces) {
+      const pts = f.verts.map(n => sp[n].x.toFixed(1) + ',' + sp[n].y.toFixed(1)).join(' ');
+      h += '<polygon points="' + pts + '" fill="' + (opt.fill ? f.fill : 'none') + '" fill-opacity="0.95" stroke="none"/>';
+    }
+    // đoạn phụ: chiều cao, hình chiếu, trung tuyến
+    for (const seg of shape.segments || []) {
+      const pa = sp[seg.a], pb = sp[seg.b];
+      if (!pa || !pb) continue;
+      const style = seg.kind === 'height'
+        ? 'stroke="#7c3aed" stroke-width="3" stroke-dasharray="8 5"'
+        : seg.kind === 'median'
+          ? 'stroke="#0d9488" stroke-width="2.4"'
+          : 'stroke="#7c3aed" stroke-width="2" stroke-dasharray="4 4" opacity="0.85"';
+      h += '<line x1="' + pa.x.toFixed(1) + '" y1="' + pa.y.toFixed(1) + '" x2="' + pb.x.toFixed(1) + '" y2="' + pb.y.toFixed(1) + '" ' + style + '/>';
+      if (seg.label) {
+        const mid = mul(add(pa, pb), 0.5);
+        const lab = state.schematic ? seg.label : seg.label + ' = ' + fmt(dist(shape.points[seg.a], shape.points[seg.b]));
+        h += '<text x="' + (mid.x + 12).toFixed(1) + '" y="' + (mid.y - 8).toFixed(1) + '" font-size="15" font-weight="700" fill="#6d28d9" style="paint-order:stroke" stroke="#ffffff" stroke-width="4">' + lab + '</text>';
+      }
+    }
+    // cạnh khối: nét liền nếu nhìn thấy, nét đứt (nét khuất) nếu bị che
+    for (const [a, b] of shape.edges) {
+      const pa = sp[a], pb = sp[b];
+      const ek = [a, b].sort().join('|');
+      const adj = edgeFaces.get(ek) || [];
+      const visible = adj.length ? adj.some(fk => visByFace.get(fk)) : true;
+      h += '<line x1="' + pa.x.toFixed(1) + '" y1="' + pa.y.toFixed(1) + '" x2="' + pb.x.toFixed(1) + '" y2="' + pb.y.toFixed(1) + '" stroke="' + (visible ? '#1e3a5f' : '#94a3b8') + '" stroke-width="' + (visible ? 3 : 2) + '"' + (visible ? '' : ' stroke-dasharray="7 6"') + ' stroke-linecap="round"/>';
+    }
+    if (opt.ticks) h += ticksSVG(m.edges, sp);
+    // cung góc đặc trưng
+    if (opt.angles) {
+      for (const am of shape.angleMarks || []) {
+        const arc = arcSVG(sp[am.vertex], sp[am.a], sp[am.b], am.r || 36);
+        const found = (m.angles3 || []).find(x => x.label === am.label);
+        const deg = found ? found.deg : angleAt(shape.points[am.vertex], shape.points[am.a], shape.points[am.b]);
+        h += '<path d="' + arc.d + '" fill="none" stroke="#7c3aed" stroke-width="2.2"/>';
+        h += '<text x="' + arc.lx.toFixed(1) + '" y="' + arc.ly.toFixed(1) + '" font-size="15" font-weight="700" fill="#6d28d9" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke" stroke="#ffffff" stroke-width="4">' + fmt(deg) + '°</text>';
+      }
+    }
+    const cen2 = shape.verts.map(n => sp[n]).reduce((ac, p) => ({ x: ac.x + p.x / shape.verts.length, y: ac.y + p.y / shape.verts.length }), { x: 0, y: 0 });
+    if (opt.lengths) {
+      for (const [a, b] of shape.labelEdges || []) {
+        const pa = sp[a], pb = sp[b];
+        const mid = mul(add(pa, pb), 0.5);
+        const out = unit2(sub(mid, cen2));
+        const lp = add(mid, mul(out, 18));
+        h += '<text x="' + lp.x.toFixed(1) + '" y="' + lp.y.toFixed(1) + '" font-size="15" font-weight="700" fill="#1e3a5f" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke" stroke="#ffffff" stroke-width="5">' + dispNameOf(shape, a) + dispNameOf(shape, b) + ' = ' + fmt(dist(shape.points[a], shape.points[b])) + '</text>';
+      }
+    }
+    for (const n of shape.verts) {
+      const p = sp[n];
+      const out = unit2(sub(p, cen2));
+      const lp = add(p, mul(out, 24));
+      h += '<text x="' + lp.x.toFixed(1) + '" y="' + lp.y.toFixed(1) + '" font-size="21" font-weight="800" fill="#16233a" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke" stroke="#ffffff" stroke-width="5">' + dispNameOf(shape, n) + '</text>';
+      h += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="8.5" fill="#ffffff" stroke="#4f46e5" stroke-width="3.5"/>';
+    }
+    for (const n of shape.aux || []) {
+      const p = sp[n];
+      if (!p) continue;
+      const out = unit2(sub(p, cen2));
+      const lp = add(p, mul(out, 17));
+      h += '<text x="' + lp.x.toFixed(1) + '" y="' + lp.y.toFixed(1) + '" font-size="15" font-weight="700" font-style="italic" fill="#6d28d9" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke" stroke="#ffffff" stroke-width="4">' + n + '</text>';
+      h += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="5" fill="#ffffff" stroke="#7c3aed" stroke-width="2.5"/>';
+    }
+    svg.innerHTML = h;
+  }
+
+  /* --- Chế độ hình cấu hình: chứng minh bằng định lý, không tính số --- */
+  function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function equalEdgeGroups(shape, m) {
+    const buckets = new Map();
+    for (const e of m.edges) {
+      const k = Math.round(e.length * 1000);
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(e);
+    }
+    return [...buckets.values()].filter(g => g.length >= 2);
+  }
+  function genericSchematicSteps(def, shape, m) {
+    const dn = k => dispNameOf(shape, k);
+    const lines = ['Bài này chứng minh bằng <b>định lý và tính chất</b>, không tính số đo — hình vẽ thể hiện đúng quan hệ hình học của đề (tỉ lệ độ dài trên hình chỉ mang tính minh họa).'];
+    for (const g of equalEdgeGroups(shape, m)) lines.push('Các cạnh bằng nhau: ' + g.map(e => dn(e.from) + dn(e.to)).join(' = ') + ' (đánh dấu vạch trên hình).');
+    if (m.angles) for (const a of m.angles) if (Math.abs(a.deg - 90) < 0.6) lines.push('Góc tại đỉnh ' + a.vertex + ' là góc vuông (ô vuông trên hình).');
+    if (def.parallelGroups) for (const gp of def.parallelGroups) lines.push('Song song: ' + gp.map(pr => dn(pr[0]) + dn(pr[1])).join(' ∥ ') + '.');
+    for (const seg of (shape.segments || [])) if (seg.kind === 'height') lines.push('Đoạn ' + (seg.label || '') + ' vuông góc với mặt đáy tương ứng (nét đứt tím trên hình) — đây thường là điểm mấu chốt để xác định hình chiếu trong chứng minh.');
+    lines.push('Trình tự chứng minh chuẩn: xác định yếu tố song song/vuông góc bằng định lý đường thẳng–mặt phẳng, dùng trung điểm và đường trung bình, định lý ba đường vuông góc khi cần tìm hình chiếu; chỉ dùng tỉ số dạng quan hệ nếu đề hỏi góc/khoảng cách.');
+    return lines;
+  }
+  function schematicStatementText(def, shape, m) {
+    if (state.parsedText) return state.parsedText;
+    const dn = k => dispNameOf(shape, k);
+    const rels = [];
+    for (const g of equalEdgeGroups(shape, m)) rels.push(g.map(e => dn(e.from) + dn(e.to)).join(' = '));
+    if (m.angles) for (const a of m.angles) if (Math.abs(a.deg - 90) < 0.6) rels.push('góc tại ' + a.vertex + ' vuông');
+    if (def.parallelGroups) for (const gp of def.parallelGroups) rels.push(gp.map(pr => dn(pr[0]) + dn(pr[1])).join(' ∥ '));
+    return 'Cho ' + def.name + (rels.length ? ' với quan hệ: ' + rels.join('; ') : '') + '. Chứng minh bằng định lý/tính chất (không yêu cầu tính số đo).';
+  }
+
+  /* --- Khối chứng minh (lớp 11) --- */
+  function renderProofs(def, m) {
+    const box = $('proofList');
+    if (!box) return;
+    if (!def.proofs) { box.innerHTML = ''; return; }
+    const groups = def.proofs(state.values, m, state.schematic);
+    box.innerHTML = groups.map(g =>
+      '<div class="proofGroup"><div class="proofTitle">🔍 ' + g.title + '</div><ol class="proofSteps">' +
+      g.items.map(s => '<li>' + s + '</li>').join('') + '</ol></div>'
+    ).join('');
+  }
+  function renderResults3D(m, def) {
+    const mc3 = $('measureCard'); if (mc3) mc3.style.display = state.schematic ? 'none' : '';
+    $('chipPeri').textContent = state.schematic ? 'Thể tích: — (không số đo)' : 'Thể tích: ' + fmt(m.volume);
+    $('chipArea').textContent = state.schematic ? 'Diện tích toàn phần: —' : 'Diện tích toàn phần: ' + fmt(m.totalArea);
+    $('chipType').textContent = classify(state.key, state.shape, m);
+    $('sideTable').innerHTML = '<tr><th>Cạnh</th><th>Độ dài</th></tr>' +
+      m.edges.map(e => '<tr><td>' + dispNameOf(state.shape, e.from) + dispNameOf(state.shape, e.to) + '</td><td>' + fmt(e.length) + '</td></tr>').join('');
+    $('angleTable').innerHTML = '<tr><th>Góc đặc trưng</th><th>Số đo</th></tr>' +
+      (m.angles3 && m.angles3.length
+        ? m.angles3.map(a => '<tr><td>' + a.label + '</td><td>' + fmt(a.deg) + '°</td></tr>').join('')
+        : '<tr><td colspan="2">—</td></tr>');
+    $('extraInfo').innerHTML = extraLines(state.key, state.shape, m).map(l => '• ' + l).join('<br>');
+    if (state.schematic) {
+      const th = typeof def.theory === 'function' ? def.theory(state.values, m) : def.theory;
+      const steps = th ? th.slice() : (def.solid3D && def.steps ? def.steps(state.values, m, true) : genericSchematicSteps(def, state.shape, m));
+      $('stepsList').innerHTML = steps.map(s => '<li>' + s + '</li>').join('');
+      $('proofList').innerHTML = '';
+      const rawStmt = schematicStatementText(def, state.shape, m);
+      $('autoStatement').innerHTML = escHtml(rawStmt);
+      state.statementText = rawStmt + ' Chứng minh: ' + steps.map(s => s.replace(/<[^>]+>/g, '')).join(' ');
+      return;
+    }
+    const steps = def.steps ? def.steps(state.values, m, state.schematic) : [];
+    $('stepsList').innerHTML = steps.map(s => '<li>' + s + '</li>').join('');
+    renderProofs(def, m);
+    const stmt = def.statement(state.values, m, state.schematic);
+    $('autoStatement').innerHTML = stmt + '<br>Kết quả: Thể tích <span class="ans">' + fmt(m.volume) + '</span>, Diện tích toàn phần <span class="ans">' + fmt(m.totalArea) + '</span>.';
+    let proofText = '';
+    if (def.proofs) { try { proofText = def.proofs(state.values, m, state.schematic).map(g => g.title + ': ' + g.items.join(' ')).join(' '); } catch (e) { /* bỏ qua */ } }
+    state.statementText = stmt + ' Lời giải: ' + steps.map(s => s.replace(/<[^>]+>/g, '')).join(' ') + ' Chứng minh: ' + proofText.replace(/<[^>]+>/g, '');
+  }
+
+  /* --- Bảng số đo + lời giải + đề tự động --- */
+  function renderResults() {
+    const m = state.measured, def = SHAPE_DEFS[state.key];
+    if (def.solid3D) { renderResults3D(m, def); return; }
+    const mc2 = $('measureCard'); if (mc2) mc2.style.display = state.schematic ? 'none' : '';
+    $('chipPeri').textContent = state.schematic ? 'Chu vi: — (không số đo)' : 'Chu vi: ' + fmt(m.perimeter);
+    $('chipArea').textContent = state.schematic ? 'Diện tích: —' : 'Diện tích: ' + fmt(m.area);
+    $('chipType').textContent = classify(state.key, state.shape, m);
+    $('sideTable').innerHTML = '<tr><th>Cạnh</th><th>Độ dài</th></tr>' +
+      m.edges.map(e => '<tr><td>' + e.from + e.to + '</td><td>' + fmt(e.length) + '</td></tr>').join('');
+    $('angleTable').innerHTML = '<tr><th>Góc tại đỉnh</th><th>Số đo</th></tr>' +
+      m.angles.map(a => '<tr><td>∠' + a.vertex + '</td><td>' + fmt(a.deg) + '°</td></tr>').join('');
+    $('extraInfo').innerHTML = extraLines(state.key, state.shape, m).map(l => '• ' + l).join('<br>');
+    if (state.schematic) {
+      const th = typeof def.theory === 'function' ? def.theory(state.values, m) : def.theory;
+      const steps = th ? th.slice() : genericSchematicSteps(def, state.shape, m);
+      $('stepsList').innerHTML = steps.map(s => '<li>' + s + '</li>').join('');
+      $('proofList').innerHTML = '';
+      const rawStmt = schematicStatementText(def, state.shape, m);
+      $('autoStatement').innerHTML = escHtml(rawStmt);
+      state.statementText = rawStmt + ' Chứng minh: ' + steps.map(s => s.replace(/<[^>]+>/g, '')).join(' ');
+      return;
+    }
+    const steps = def.steps ? def.steps(state.values, m, state.schematic) : [];
+    $('stepsList').innerHTML = steps.map(s => '<li>' + s + '</li>').join('');
+    renderProofs(def, m);
+    const stmt = def.statement(state.values, m, state.schematic);
+    $('autoStatement').innerHTML = stmt + '<br>Kết quả: Chu vi <span class="ans">' + fmt(m.perimeter) + '</span>, Diện tích <span class="ans">' + fmt(m.area) + '</span>.';
+    state.statementText = stmt + ' Lời giải: ' + steps.map(s => s.replace(/<[^>]+>/g, '')).join(' ');
+  }
+
+  /* --- Giải + vẽ --- */
+  function solve(fit) {
+    state.schematic = !!($('optSchematic') && $('optSchematic').checked);
+    try {
+      const values = readParams();
+      const built = def_build(state.key, values);
+      state.values = values;
+      state.shape = built;
+      const is3D = !!SHAPE_DEFS[state.key].solid3D;
+      state.measured = is3D ? measure3D(built) : measure(built);
+      if (!is3D && (fit || !state.T)) state.T = fitTransform(built);
+      draw();
+      renderResults();
+      $('shapeTitle').textContent = SHAPE_DEFS[state.key].name.replace(/^[△▭⬜▱◆⏢⬟]\s*/, '') + ' — ' + classify(state.key, built, state.measured);
+      const hintEl = $('dragHint');
+      if (hintEl) hintEl.innerHTML = is3D
+        ? '🧊 <b>Hình không gian</b> vẽ theo phép chiếu song song — <b>nét liền</b> là cạnh nhìn thấy, <b>nét đứt</b> là cạnh khuất; đoạn tím nét đứt là chiều cao / hình chiếu.'
+        : '💡 <b>Kéo trực tiếp</b> các điểm A, B, C, D trên hình để thay đổi hình — độ dài, góc, diện tích tự cập nhật theo thời gian thực.';
+      showMsg(is3D ? 'Đã dựng khối 3D từ số đo bạn nhập. Chọn hình khác hoặc đổi số đo rồi bấm Vẽ hình & Giải để xem lại.' : 'Đã dựng hình từ số đo bạn nhập. Kéo các điểm trên hình để khám phá thêm.', true);
+    } catch (err) {
+      showMsg('⚠ ' + err.message, false);
+    }
+  }
+  function def_build(key, values) {
+    const def = SHAPE_DEFS[key];
+    // chuẩn hoá giá trị góc cho builder (đã kiểm tra ở readParams, kiểm tra lại tại đây)
+    for (const f of def.fields) if (f.id.startsWith('ang')) angleNum(values[f.id], f.label);
+    return def.build(values);
+  }
+
+  /* --- Kéo điểm trên hình --- */
+  svg.addEventListener('pointerdown', ev => {
+    const t = ev.target;
+    if (t && t.classList && t.classList.contains('vtx')) {
+      state.dragging = t.getAttribute('data-pt');
+      svg.setPointerCapture(ev.pointerId);
+      ev.preventDefault();
+    }
+  });
+  svg.addEventListener('pointermove', ev => {
+    if (!state.dragging || !state.shape) return;
+    const mp = fromClientToMath(ev);
+    state.shape.points[state.dragging] = mp;
+    state.measured = measure(state.shape);
+    draw();
+    renderResults();
+  });
+  const endDrag = () => { state.dragging = null; };
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+
+  /* --- Bàn phím ký hiệu --- */
+  function insertAtCursor(text) {
+    const ta = $('deText');
+    ta.focus();
+    if (typeof ta.setRangeText === 'function') {
+      const s = ta.selectionStart || ta.value.length, e = ta.selectionEnd || ta.value.length;
+      ta.setRangeText(text, s, e, 'end');
+    } else { ta.value += text; }
+    ta.dispatchEvent(new Event('input'));
+  }
+  function renderSymbols() {
+    $('symbolPalette').innerHTML = SYMBOL_CATEGORIES.map(cat =>
+      '<div class="palCat">' + cat.name + '</div><div class="palRow">' +
+      cat.items.map(it => '<button type="button" class="symbtn" data-ins="' + it.insert.replace(/"/g, '&quot;') + '">' + it.s + (it.small ? '<small>' + it.small + '</small>' : '') + '</button>').join('') +
+      '</div>'
+    ).join('');
+    $('symbolPalette').querySelectorAll('.symbtn').forEach(b => {
+      b.addEventListener('click', () => insertAtCursor(b.getAttribute('data-ins')));
+    });
+  }
+
+  /* --- Xuất hình --- */
+  function downloadBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 800);
+  }
+  function serializedSVG() {
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', '1600'); clone.setAttribute('height', '1120');
+    return new XMLSerializer().serializeToString(clone);
+  }
+  function exportPNG() {
+    const text = serializedSVG();
+    const blob = new Blob([text], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 1600; c.height = 1120;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      if (c.toBlob) c.toBlob(b => downloadBlob(b, 'hinh-ve.png'), 'image/png');
+    };
+    img.src = url;
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+    const ta = document.createElement('textarea');
+    ta.value = t; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+    return Promise.resolve();
+  }
+
+  /* --- Gắn sự kiện & khởi tạo --- */
+  function init() {
+    renderShapeOptions();
+    state.key = $('shapeSelect').value;
+    renderFieldsAndPresets();
+    renderSymbols();
+
+    $('shapeSelect').addEventListener('change', e => {
+      state.key = e.target.value;
+      state.parsedText = null;
+      $('optSchematic').checked = !!SHAPE_DEFS[state.key].solid3D; // lớp 11: mặc định chứng minh, không tính số
+      renderFieldsAndPresets();
+      solve(true);
+    });
+    $('presetSelect').addEventListener('change', e => {
+      const def = SHAPE_DEFS[state.key];
+      if (e.target.value === '') return;
+      const preset = def.presets[Number(e.target.value)];
+      for (const f of def.fields) {
+        const el = document.getElementById('fld_' + f.id);
+        if (el && preset.values[f.id] !== undefined) el.value = preset.values[f.id];
+      }
+      solve(true);
+    });
+    $('btnSolve').addEventListener('click', () => { state.parsedText = null; solve(true); });
+    $('btnFit').addEventListener('click', () => { if (!state.shape) return; if (SHAPE_DEFS[state.key].solid3D) { draw(); } else { state.T = fitTransform(state.shape); draw(); } });
+    ['optLengths', 'optAngles', 'optTicks', 'optGrid', 'optFill'].forEach(id => $(id).addEventListener('change', draw));
+    $('optSchematic').addEventListener('change', () => { state.schematic = $('optSchematic').checked; draw(); renderResults(); });
+    $('btnPNG').addEventListener('click', exportPNG);
+    $('btnSVG').addEventListener('click', () => downloadBlob(new Blob([serializedSVG()], { type: 'image/svg+xml' }), 'hinh-ve.svg'));
+    const copyStmt = () => { copyText(state.statementText || '').then(() => showMsg('Đã chép đề + lời giải. Dán vào vở ghi chú/tin nhắn của bạn.', true)); };
+    $('btnCopyStmt').addEventListener('click', copyStmt);
+    $('btnCopyStmt2').addEventListener('click', copyStmt);
+    function parseAndDraw() {
+      const text = $('deText').value.trim();
+      if (!text) {
+        showMsg('Hãy dán nguyên văn đề bài vào ô “Dán đề bài & vẽ hình tự động” trước đã.', false);
+        $('deText').focus();
+        return;
+      }
+      let res;
+      try { res = parseProblem(text); } catch (e) { showMsg('Không phân tích được đề: ' + e.message, false); return; }
+      if (res.recognized === false) {
+        $('parseLog').innerHTML = '🔍 <b>Chưa nhận dạng được hình</b> từ nội dung đã dán. Hãy dán <b>nguyên văn đề bài</b> (có tên hình và các điểm, ví dụ “Cho hình chóp S.ABC…” hoặc “Cho △ABC…”) rồi bấm Phân tích lại. Lưu ý: ô này cần chứa đề bài, không phải câu thông báo của tool.';
+        showMsg('⚠ Chưa nhận ra hình từ nội dung đã dán — hãy dán nguyên văn đề bài (có tên hình, các điểm A, B, C…) rồi bấm Phân tích lại.', false);
+        $('deText').focus();
+        $('deText').select();
+        return;
+      }
+      state.parsedText = text;
+      state.key = res.key;
+      $('shapeSelect').value = res.key;
+      renderFieldsAndPresets();
+      const def = SHAPE_DEFS[res.key];
+      for (const f of def.fields) {
+        const el = document.getElementById('fld_' + f.id);
+        if (el && res.values[f.id] != null) el.value = res.values[f.id];
+      }
+      $('optSchematic').checked = !!res.schematic;
+      solve(true);
+      const segTxt = Object.entries(res.segs || {}).map(([k, v]) => k + ' = ' + fmt(v)).join(', ');
+      const missingTxt = res.schematic
+        ? '<b>Chế độ chứng minh (hình cấu hình):</b> toán lớp 11 giải bằng định lý/tính chất — tool vẽ đúng quan hệ hình học và hiện chứng minh, ẩn mọi tính toán số tự chế. Muốn tính số thì bỏ chọn “Chế độ hình cấu hình” ở cột trái.'
+        : (res.missing && res.missing.length)
+          ? '<b>Chưa đọc được trong đề (đang dùng mặc định — sửa lại ở form rồi bấm “Vẽ hình &amp; Giải”):</b> ' + res.missing.join(', ')
+          : 'Đọc đủ dữ kiện từ đề bài.';
+      $('parseLog').innerHTML = '🔍 <b>Đã nhận dạng:</b> ' + def.name + '<br>' +
+        (segTxt ? '<b>Đoạn thẳng đọc được:</b> ' + segTxt + '<br>' : '') + missingTxt +
+        (res.note ? '<br><b>Nhận xét về đề:</b> ' + res.note : '');
+      showMsg(res.schematic
+        ? '🧩 Đã bật chế độ chứng minh (hình cấu hình): vẽ quan hệ hình học và chứng minh bằng định lý/tính chất, không tính số.'
+        : ((res.missing && res.missing.length)
+          ? '⚠ Đã vẽ hình theo đề, còn thiếu: ' + res.missing.join(', ') + ' — tool đang dùng giá trị mặc định ở form bên trái, sửa lại rồi bấm “Vẽ hình & Giải”.'
+          : 'Đã phân tích đề bài và vẽ hình từ dữ liệu đọc được trong đề.'), !((res.missing && res.missing.length) && !res.schematic));
+    }
+    $('btnParse').addEventListener('click', parseAndDraw);
+    $('deText').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); parseAndDraw(); } });
+    /* --- Nhập ảnh đề bài + crop khung đề + OCR --- */
+    const crop = { rect: { fx: 0.08, fy: 0.08, fw: 0.84, fh: 0.84 }, drag: null };
+    const clamp01 = v => Math.max(0, Math.min(1, v));
+    function cropImgBox() {
+      const sr = $('cropStage').getBoundingClientRect();
+      const ir = $('cropImg').getBoundingClientRect();
+      return { left: ir.left - sr.left, top: ir.top - sr.top, width: ir.width, height: ir.height };
+    }
+    function renderCropBox() {
+      if (!state.cropSrcImg) return;
+      const b = cropImgBox(), box = $('cropBox'), r = crop.rect;
+      box.style.left = (b.left + r.fx * b.width) + 'px';
+      box.style.top = (b.top + r.fy * b.height) + 'px';
+      box.style.width = (r.fw * b.width) + 'px';
+      box.style.height = (r.fh * b.height) + 'px';
+    }
+    function fracFromEvent(ev) {
+      const sr = $('cropStage').getBoundingClientRect();
+      const b = cropImgBox();
+      if (!b.width || !b.height) return { x: 0, y: 0 };
+      return {
+        x: clamp01((ev.clientX - sr.left - b.left) / b.width),
+        y: clamp01((ev.clientY - sr.top - b.top) / b.height),
+      };
+    }
+    function resetCroppedPreview(msg) {
+      state.croppedDataUrl = null;
+      $('cropPreviewWrap').style.display = 'none';
+      $('btnOCR').disabled = true;
+      if (msg) $('ocrStatus').textContent = msg;
+    }
+    function loadImageFile(file) {
+      if (!file || !String(file.type || '').startsWith('image/')) { showMsg('File chọn không phải ảnh — hãy chọn file ảnh đề bài (JPG/PNG…).', false); return; }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        state.cropSrcImg = img;
+        $('cropImg').src = url;
+        $('cropStage').style.display = 'block';
+        crop.rect = { fx: 0.08, fy: 0.08, fw: 0.84, fh: 0.84 };
+        $('btnRotate').disabled = false;
+        $('btnFullImage').disabled = false;
+        $('btnApplyCrop').disabled = false;
+        resetCroppedPreview('Đã tải ảnh ' + img.naturalWidth + '×' + img.naturalHeight + '. Kéo khung crop ôm đúng phần đề (kéo 4 chấm ở góc để chỉnh, kéo trong khung để di chuyển) rồi bấm “Áp dụng crop”.');
+        requestAnimationFrame(renderCropBox);
+      };
+      img.onerror = () => showMsg('Không đọc được file ảnh này — thử chọn ảnh JPG/PNG khác.', false);
+      img.src = url;
+    }
+    function applyCrop() {
+      const img = state.cropSrcImg;
+      if (!img) return;
+      const r = crop.rect;
+      const sx = Math.round(r.fx * img.naturalWidth), sy = Math.round(r.fy * img.naturalHeight);
+      const sw = Math.max(8, Math.round(r.fw * img.naturalWidth)), sh = Math.max(8, Math.round(r.fh * img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = sw; canvas.height = sh;
+      canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      state.croppedDataUrl = canvas.toDataURL('image/png');
+      $('cropPreview').src = state.croppedDataUrl;
+      $('cropPreviewWrap').style.display = 'block';
+      $('btnOCR').disabled = false;
+      $('ocrStatus').textContent = 'Đã crop xong phần đề (' + sw + '×' + sh + ' px). Bấm “Đọc chữ bằng OCR” để lấy chữ vào ô dán đề, hoặc nhìn ảnh này và gõ lại đề như cũ.';
+    }
+    function rotateCurrentImage() {
+      const src = state.cropSrcImg;
+      if (!src) return;
+      const vert = true; // xoay 90°
+      const canvas = document.createElement('canvas');
+      canvas.width = src.naturalHeight; canvas.height = src.naturalWidth;
+      const ctx = canvas.getContext('2d');
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(src, -src.naturalWidth / 2, -src.naturalHeight / 2);
+      const url = canvas.toDataURL('image/png');
+      const img = new Image();
+      img.onload = () => {
+        state.cropSrcImg = img;
+        $('cropImg').src = url;
+        crop.rect = { fx: 0.08, fy: 0.08, fw: 0.84, fh: 0.84 };
+        resetCroppedPreview('Đã xoay ảnh 90°. Kéo lại khung crop cho ôm phần đề rồi áp dụng crop.');
+        requestAnimationFrame(renderCropBox);
+      };
+      img.src = url;
+    }
+    let ocrLibPromise = null;
+    function loadTesseract() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (!ocrLibPromise) {
+        ocrLibPromise = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+          s.onload = () => resolve(window.Tesseract);
+          s.onerror = () => reject(new Error('không tải được bộ OCR (kiểm tra mạng)'));
+          document.head.appendChild(s);
+        });
+      }
+      return ocrLibPromise;
+    }
+    async function runOCR() {
+      if (!state.croppedDataUrl) { showMsg('Hãy bấm “Áp dụng crop” (hoặc “Dùng toàn bộ ảnh”) trước khi đọc chữ.', false); return; }
+      const st = $('ocrStatus'), btn = $('btnOCR');
+      btn.disabled = true;
+      try {
+        st.textContent = 'Đang tải bộ đọc chữ tiếng Việt (cần mạng, chỉ lần đầu)…';
+        const T = await loadTesseract();
+        st.textContent = 'Đang đọc chữ trong ảnh đã crop…';
+        let lastPct = -1;
+        const res = await T.recognize(state.croppedDataUrl, 'vie', {
+          logger: m => {
+            if (m.status === 'recognizing text' && m.progress != null) {
+              const pc = Math.round(m.progress * 100);
+              if (pc !== lastPct) { lastPct = pc; st.textContent = 'Đang đọc chữ trong ảnh… ' + pc + '%'; }
+            }
+          },
+        });
+        const txt = (res.data.text || '').replace(/[ \t]+/g, ' ').trim();
+        if (!txt) throw new Error('không đọc được chữ nào trong ảnh đã crop — hãy crop sát phần đề hơn');
+        $('deText').value = txt;
+        st.textContent = 'Đọc xong chữ từ ảnh. Hãy soát lại nội dung trong ô “Dán đề bài” (OCR có thể nhầm O/0, ký hiệu…) — tool thử phân tích luôn bên dưới:';
+        parseAndDraw();
+      } catch (err) {
+        st.textContent = 'Chưa đọc được bằng OCR (' + err.message + '). Cách thay thế: nhìn ảnh đã crop ở trên và gõ lại đề vào ô “Dán đề bài” bên dưới như cũ — mọi chức năng vẽ hình/chứng minh vẫn chạy bình thường.';
+        showMsg('OCR chưa chạy được: ' + err.message + ' — bạn có thể gõ lại đề từ ảnh đã crop vào ô dán đề.', false);
+      } finally {
+        btn.disabled = !state.croppedDataUrl;
+      }
+    }
+    // kéo/thả khung crop
+    const cropStageEl = $('cropStage');
+    cropStageEl.addEventListener('pointerdown', ev => {
+      if (!state.cropSrcImg) return;
+      const p = fracFromEvent(ev);
+      const t = ev.target;
+      let mode = 'new', handle = null;
+      if (t && t.classList && t.classList.contains('handle')) { mode = 'resize'; handle = t.getAttribute('data-handle'); }
+      else if (t === $('cropBox')) { mode = 'move'; }
+      crop.drag = { mode: mode, handle: handle, start: p, orig: { fx: crop.rect.fx, fy: crop.rect.fy, fw: crop.rect.fw, fh: crop.rect.fh } };
+      try { cropStageEl.setPointerCapture(ev.pointerId); } catch (e) { /* bỏ qua */ }
+      ev.preventDefault();
+    });
+    cropStageEl.addEventListener('pointermove', ev => {
+      if (!crop.drag || !state.cropSrcImg) return;
+      const p = fracFromEvent(ev), d = crop.drag, o = d.orig;
+      const dx = p.x - d.start.x, dy = p.y - d.start.y;
+      if (d.mode === 'move') {
+        crop.rect.fx = clamp01(Math.max(0, Math.min(1 - o.fw, o.fx + dx)));
+        crop.rect.fy = clamp01(Math.max(0, Math.min(1 - o.fh, o.fy + dy)));
+      } else if (d.mode === 'resize') {
+        let L = o.fx, R = o.fx + o.fw, T = o.fy, B = o.fy + o.fh;
+        if (d.handle.indexOf('w') >= 0) L = clamp01(o.fx + dx);
+        if (d.handle.indexOf('e') >= 0) R = clamp01(o.fx + o.fw + dx);
+        if (d.handle.indexOf('n') >= 0) T = clamp01(o.fy + dy);
+        if (d.handle.indexOf('s') >= 0) B = clamp01(o.fy + o.fh + dy);
+        if (d.handle.indexOf('w') >= 0 || d.handle.indexOf('e') >= 0) {
+          if (R - L >= 0.03) { crop.rect.fx = L; crop.rect.fw = R - L; }
+        }
+        if (d.handle.indexOf('n') >= 0 || d.handle.indexOf('s') >= 0) {
+          if (B - T >= 0.03) { crop.rect.fy = T; crop.rect.fh = B - T; }
+        }
+      } else { // new: kéo ở vùng tối để tạo khung mới
+        crop.rect.fx = Math.min(d.start.x, p.x);
+        crop.rect.fy = Math.min(d.start.y, p.y);
+        crop.rect.fw = Math.abs(p.x - d.start.x);
+        crop.rect.fh = Math.abs(p.y - d.start.y);
+      }
+      renderCropBox();
+    });
+    const endCropDrag = () => {
+      if (crop.drag && crop.drag.mode === 'new' && (crop.rect.fw < 0.02 || crop.rect.fh < 0.02)) {
+        crop.rect = { fx: crop.drag.orig.fx, fy: crop.drag.orig.fy, fw: crop.drag.orig.fw, fh: crop.drag.orig.fh };
+        renderCropBox();
+      }
+      crop.drag = null;
+    };
+    cropStageEl.addEventListener('pointerup', endCropDrag);
+    cropStageEl.addEventListener('pointercancel', endCropDrag);
+    window.addEventListener('resize', renderCropBox);
+
+    $('btnPickImage').addEventListener('click', () => $('fileInput').click());
+    $('fileInput').addEventListener('change', e => {
+      if (e.target.files && e.target.files[0]) loadImageFile(e.target.files[0]);
+      e.target.value = '';
+    });
+    const dz = $('dropZone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragOver'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragOver'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault(); dz.classList.remove('dragOver');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]);
+    });
+    document.addEventListener('paste', e => {
+      const files = e.clipboardData && e.clipboardData.files;
+      if (files && files.length) { for (const f of files) if (String(f.type || '').startsWith('image/')) { loadImageFile(f); break; } }
+    });
+    $('btnRotate').addEventListener('click', rotateCurrentImage);
+    $('btnFullImage').addEventListener('click', () => { crop.rect = { fx: 0, fy: 0, fw: 1, fh: 1 }; renderCropBox(); applyCrop(); });
+    $('btnApplyCrop').addEventListener('click', applyCrop);
+    $('btnOCR').addEventListener('click', () => { runOCR(); });
+    $('btnClearText').addEventListener('click', () => { $('deText').value = ''; $('deText').focus(); });
+    $('btnCopyText').addEventListener('click', () => copyText($('deText').value).then(() => showMsg('Đã chép nội dung ô nhập.', true)));
+
+    solve(true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+}
+</script>
+</body>
+</html>
