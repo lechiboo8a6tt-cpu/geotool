@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GeoTool — Giải toán hình &amp; Vẽ hình theo đề</title>
+<title>GeoTool — Hình không gian lớp 11: Vẽ hình &amp; Chứng minh</title>
 <style>
   :root{
     --ink:#16233a; --muted:#64748b; --line:#e2e8f0; --bg:#eef2f7;
@@ -90,7 +90,7 @@
   .msg{display:none;margin-top:10px;padding:11px 14px;border-radius:11px;font-size:14px;line-height:1.5}
   .msg.err{display:block;background:#fef2f2;border:1.5px solid #fecaca;color:#991b1b}
   .msg.ok{display:block;background:#ecfdf5;border:1.5px solid #a7f3d0;color:#065f46}
-  .belowCanvas{display:grid;grid-template-columns:1fr 1.15fr;gap:18px}
+  .belowCanvas{display:block}
   .card{padding:18px}
   table.meas{width:100%;border-collapse:collapse;font-size:14.5px}
   table.meas th,table.meas td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
@@ -157,42 +157,28 @@
 <header class="topbar">
   <div class="logo">△</div>
   <div>
-    <h1>GeoTool — Toán hình trực quan</h1>
-    <p><b>Dán nguyên đề bài vào ô ở cuối trang</b> (tool tự đọc dữ kiện và vẽ hình), hoặc chọn hình rồi nhập số đo vào form. Hình vẽ đúng tỉ lệ với ký hiệu cạnh bằng nhau / góc vuông / song song, kèm chu vi, diện tích, thể tích và lời giải từng bước — kể cả từ ảnh chụp đề có crop khung.</p>
+    <h1>GeoTool — Hình không gian lớp 11</h1>
+    <p><b>Vẽ hình &amp; chứng minh</b> bằng định lý/tính chất — không nhập số đo, không tính toán. Dán nguyên đề bài hoặc ảnh chụp đề (có crop khung + OCR) ở cuối trang, tool tự nhận dạng khối, vẽ hình với các quan hệ song song/vuông góc/trung điểm và viết chứng minh.</p>
   </div>
-  <div class="badge"><b>2D:</b> Tam giác + Tứ giác · <b>Lớp 11:</b> Hình không gian</div>
+  <div class="badge"><b>Lớp 11:</b> Hình không gian — vẽ hình &amp; chứng minh</div>
 </header>
 
 <main class="layout">
   <!-- ============ PANEL NHẬP LIỆU ============ -->
   <aside class="panel">
-    <h2><span class="step">1</span>Chọn hình &amp; nhập số đo</h2>
+    <h2><span class="step">1</span>Chọn khối hình không gian</h2>
 
-    <label class="fieldLbl" for="shapeSelect">Hình cần vẽ</label>
+    <label class="fieldLbl" for="shapeSelect">Khối cần vẽ</label>
     <select id="shapeSelect"></select>
-
-    <label class="fieldLbl" for="presetSelect">Bài mẫu dựng sẵn (nạp nhanh để xem thử)</label>
-    <select id="presetSelect"></select>
-
-    <form id="shapeForm" autocomplete="off" onsubmit="return false">
-      <div class="fldGrid" id="fields"></div>
-    </form>
     <div class="hint" id="shapeHint"></div>
-
-    <div class="btnRow">
-      <button class="btnPrimary" id="btnSolve" type="button">✏️ Vẽ hình &amp; Giải</button>
-      <button class="btnSoft" id="btnFit" type="button">⛶ Khớp khung</button>
-    </div>
-    <div class="hint">Số đo nhập theo cùng một đơn vị (cm, m…). Gõ xong bấm <b>Vẽ hình</b> hoặc Enter.</div>
+    <div class="hint" style="margin-top:10px">Hoặc dán đề bài / ảnh đề ở khung bên dưới — tool tự nhận dạng khối, vẽ hình và chứng minh bằng định lý/tính chất. Bản này chỉ vẽ hình + chứng minh, không nhập số đo hay tính toán.</div>
 
     <div class="toggles">
       <h3>Hiển thị trên hình</h3>
-      <label class="tog"><input type="checkbox" id="optLengths" checked> Độ dài cạnh</label>
-      <label class="tog"><input type="checkbox" id="optAngles" checked> Số đo góc + cung góc</label>
+      <label class="tog"><input type="checkbox" id="optAngles" checked> Cung góc (không hiện số đo)</label>
       <label class="tog"><input type="checkbox" id="optTicks" checked> <span><span class="swatch" style="background:#dc2626"></span> Ký hiệu cạnh bằng nhau</span></label>
       <label class="tog"><input type="checkbox" id="optGrid" checked> Lưới chấm nền</label>
       <label class="tog"><input type="checkbox" id="optFill" checked> Tô màu miền trong</label>
-      <label class="tog"><input type="checkbox" id="optSchematic"> 🧩 Chế độ hình cấu hình <span style="color:var(--muted)">(đề chứng minh, không số đo — ẩn độ dài/thể tích tự chế)</span></label>
     </div>
 
     <div class="toggles">
@@ -211,28 +197,17 @@
       <div class="canvasHead">
         <h2 id="shapeTitle">Hình vẽ</h2>
         <div class="chips">
-          <span class="chip teal" id="chipPeri">Chu vi: —</span>
-          <span class="chip" id="chipArea">Diện tích: —</span>
           <span class="chip amber" id="chipType">—</span>
         </div>
       </div>
       <div id="svgWrap">
         <svg id="draw" viewBox="0 0 800 560" role="img" aria-label="Hình vẽ"></svg>
       </div>
-      <div class="dragHint" id="dragHint">💡 <b>Kéo trực tiếp</b> các điểm A, B, C, D trên hình để thay đổi hình — độ dài, góc, diện tích tự cập nhật theo thời gian thực.</div>
+      <div class="dragHint" id="dragHint">🧊 <b>Hình không gian</b> vẽ theo phép chiếu song song — <b>nét liền</b> là cạnh nhìn thấy, <b>nét đứt</b> là cạnh khuất; đoạn tím nét đứt là chiều cao / hình chiếu, mặt được nhắc trong đề tô màu cam.</div>
       <div class="msg" id="msgBox"></div>
     </div>
 
     <div class="belowCanvas">
-      <div class="card" id="measureCard">
-        <h2>📐 Số đo của hình</h2>
-        <div class="subTitle">Độ dài các cạnh</div>
-        <table class="meas" id="sideTable"></table>
-        <div class="subTitle">Số đo các góc</div>
-        <table class="meas" id="angleTable"></table>
-        <div class="subTitle">Thông tin thêm</div>
-        <div class="extraBox" id="extraInfo">—</div>
-      </div>
       <div class="card">
         <h2>📝 Lời giải từng bước</h2>
         <ol class="steps" id="stepsList"></ol>
@@ -291,9 +266,6 @@
         <button class="btnPrimary" id="btnParse" type="button">🔍 Phân tích đề bài &amp; Vẽ hình</button>
       </div>
       <div class="extraBox" id="parseLog" style="margin-top:12px">Kết quả phân tích sẽ hiện ở đây: tool đã nhận dạng hình nào, đọc được những đoạn thẳng/góc nào, và còn thiếu dữ kiện gì (nếu có). Phím tắt: <b>Ctrl+Enter</b>.</div>
-      <div class="btnRow">
-        <button class="btnTeal" id="btnGenMCQ" type="button">🎲 Sinh câu trắc nghiệm từ hình hiện tại</button>
-      </div>
       <div id="mcqPanel" style="display:none;margin-top:16px;border-top:1px dashed var(--line);padding-top:14px">
         <h3 style="margin:0 0 6px;font-size:15px">🎯 Câu trắc nghiệm — chọn đáp án của bạn</h3>
         <div class="hint" id="mcqStemText"></div>
@@ -315,8 +287,8 @@
 </section>
 
 <footer class="foot">
-  GeoTool — 2D: Tam giác &amp; Tứ giác (gồm bình hành, hình thang thường/cân…). Lớp 11 không gian: chóp đều, chóp cụt, lăng trụ (đáy tam giác/vuông/bình hành), tứ diện (vuông/đều/tổng quát), hộp chữ nhật, lập phương — kèm chứng minh từng bước.
-  Lộ trình tiếp theo: nhập đề bằng văn bản tự do, nhận dạng ảnh đề (OCR), hình tròn, phép biến hình phẳng lớp 11, mặt cầu/nón/trụ (lớp 12), xuất PDF phiếu bài tập.
+  GeoTool — Hình học không gian lớp 11: vẽ hình khối (chóp đều, chóp đáy bình hành, chóp cụt, lăng trụ, tứ diện, hộp chữ nhật, lập phương) và chứng minh bằng định lý/tính chất. Không nhập số đo, không tính toán.
+  Cách dùng: chọn khối ở cột trái, hoặc dán đề/ảnh đề vào khung phía dưới để tool tự nhận dạng, vẽ hình, tô mặt phẳng được nhắc và viết chứng minh; trắc nghiệm dạng mệnh đề đúng/sai bấm chọn để kiểm tra.
 </footer>
 
 <script>
@@ -2352,43 +2324,7 @@ function solveMCQ(key, shape, m, values, stem, options) {
   const low = stripDiacritics(stem).toLowerCase();
   const stemBareForTargets = stripDiacritics(stem);
   const qs = collectQuantities(key, shape, m, values);
-  let targets = [];
-  const byKey = k => qs.filter(q => q.key === k);
-  if (/the tich/.test(low)) targets = byKey('volume');
-  else if (/toan phan/.test(low)) targets = byKey('totalArea');
-  else if (/xung quanh/.test(low)) targets = byKey('lateralArea');
-  else if (/dien tich day/.test(low)) targets = byKey('baseArea');
-  else if (/chu vi/.test(low)) targets = byKey('perimeter');
-  else if (/khoang cach/.test(low)) targets = byKey('distance');
-  else if (/goc/.test(low)) {
-    const stemFlat = String(stem).replace(/\s+/g, '');
-    const named = qs.filter(q => q.key.startsWith('angle:') && stemFlat.indexOf(q.display.replace(/\s+/g, '')) >= 0);
-    targets = named.length ? named : qs.filter(q => q.key.startsWith('angle:'));
-  }
-  else if (/do dai/.test(low)) targets = qs.filter(q => q.key.startsWith('edge:'));
-  else if (/dien tich/.test(low)) targets = byKey('area').concat(byKey('baseArea'));
-  if (!targets.length) {
-    // câu hỏi tính độ dài một đoạn cụ thể ("Tính BC"): ưu tiên đoạn được nêu sau chữ "tính"
-    const flat = stemBareForTargets.replace(/\s+/g, '');
-    const tIdx = flat.toLowerCase().lastIndexOf('tinh');
-    const afterT = tIdx >= 0 ? flat.slice(tIdx) : flat;
-    const namedEdges = qs.filter(q => q.key.startsWith('edge:') && afterT.indexOf(q.key.slice(5)) >= 0);
-    targets = namedEdges.length ? namedEdges : qs.slice();
-  }
-  const vars = Object.assign({}, values);
-  for (const target of targets) {
-    const hits = [];
-    options.forEach((o, i) => {
-      const v = evalOptionExpr(o.text, vars);
-      if (Number.isFinite(v) && Math.abs(v - target.value) <= Math.max(0.02, 0.005 * Math.abs(target.value))) hits.push(i);
-    });
-    if (hits.length >= 1) {
-      return {
-        correctIndex: hits[0], targetLabel: target.display, correctValue: target.value,
-        note: target.display + ' = ' + fmt(target.value) + ' → phương án ' + options[hits[0]].letter + '.',
-      };
-    }
-  }
+  void qs; // bỏ khớp đáp án bằng tính số: chỉ kiểm tra mệnh đề hình học bên dưới
   // Điểm thuộc mặt phẳng (phương án chỉ nêu tên điểm) / điểm đích là trọng tâm hay trung điểm
   {
     const vpT = virtualPoints(shape, stem);
@@ -2568,28 +2504,17 @@ if (typeof document !== 'undefined') {
     const sel = $('shapeSelect');
     let html = '', lastGroup = null;
     for (const [key, def] of Object.entries(SHAPE_DEFS)) {
+      if (!def.solid3D) continue; // chỉ giữ khối không gian lớp 11
       if (def.group !== lastGroup) { if (lastGroup !== null) html += '</optgroup>'; html += '<optgroup label="' + def.group + '">'; lastGroup = def.group; }
       html += '<option value="' + key + '">' + def.name + '</option>';
     }
     html += '</optgroup>';
     sel.innerHTML = html;
-    sel.value = 'tri_right_legs';
+    sel.value = 'pyr_para';
   }
   function renderFieldsAndPresets() {
-    const def = SHAPE_DEFS[state.key];
-    const wrap = $('fields');
-    wrap.innerHTML = def.fields.map(f =>
-      '<div class="' + (f.full ? 'full' : '') + '"><label class="fieldLbl" for="fld_' + f.id + '">' + f.label + '</label>' +
-      '<input type="number" id="fld_' + f.id + '" value="' + f.def + '" step="any" min="0" inputmode="decimal"></div>'
-    ).join('');
-    $('shapeHint').textContent = def.hint || '';
-    const psel = $('presetSelect');
-    psel.innerHTML = '<option value="">— Tự nhập theo form —</option>' +
-      def.presets.map((p, i) => '<option value="' + i + '">' + p.name + '</option>').join('');
-    wrap.querySelectorAll('input').forEach(inp => {
-      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { state.parsedText = null; solve(true); } });
-      inp.addEventListener('change', () => { state.parsedText = null; solve(true); });
-    });
+    // Không còn form nhập số đo: chỉ hiện gợi ý về khối đang chọn.
+    $('shapeHint').textContent = SHAPE_DEFS[state.key].hint || '';
   }
   function readParams() {
     const def = SHAPE_DEFS[state.key];
@@ -2635,7 +2560,7 @@ if (typeof document !== 'undefined') {
     const sp = {}; names.forEach(n => sp[n] = toSVG(shape.points[n]));
     const centroidSvg = names.map(n => sp[n]).reduce((a, p) => ({ x: a.x + p.x / names.length, y: a.y + p.y / names.length }), { x: 0, y: 0 });
     const unit = v => { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; };
-    const opt = { lengths: state.schematic ? false : $('optLengths').checked, angles: $('optAngles').checked, ticks: $('optTicks').checked, grid: $('optGrid').checked, fill: $('optFill').checked };
+    const opt = { lengths: false, angles: $('optAngles').checked, ticks: $('optTicks').checked, grid: $('optGrid').checked, fill: $('optFill').checked };
     let h = '';
 
     if (opt.grid) {
@@ -2794,7 +2719,7 @@ if (typeof document !== 'undefined') {
     const sp = {};
     for (const key of Object.keys(raw)) sp[key] = { x: tx + raw[key].x * s, y: ty + raw[key].y * s };
 
-    const opt = { lengths: state.schematic ? false : $('optLengths').checked, angles: $('optAngles').checked, ticks: $('optTicks').checked, grid: $('optGrid').checked, fill: $('optFill').checked };
+    const opt = { lengths: false, angles: $('optAngles').checked, ticks: $('optTicks').checked, grid: $('optGrid').checked, fill: $('optFill').checked };
     const viewDir = { x: K, y: -1, z: K };
     const depthOf = p => viewDir.x * p.x + viewDir.y * p.y + viewDir.z * (p.z || 0);
     const lightDir = (() => { const v = { x: -0.45, y: -0.55, z: 0.7 }; const l = Math.hypot(v.x, v.y, v.z); return { x: v.x / l, y: v.y / l, z: v.z / l }; })();
@@ -3026,17 +2951,7 @@ if (typeof document !== 'undefined') {
   }
 
   function renderResults3D(m, def) {
-    const mc3 = $('measureCard'); if (mc3) mc3.style.display = state.schematic ? 'none' : '';
-    $('chipPeri').textContent = state.schematic ? 'Thể tích: — (không số đo)' : 'Thể tích: ' + fmt(m.volume);
-    $('chipArea').textContent = state.schematic ? 'Diện tích toàn phần: —' : 'Diện tích toàn phần: ' + fmt(m.totalArea);
     $('chipType').textContent = classify(state.key, state.shape, m);
-    $('sideTable').innerHTML = '<tr><th>Cạnh</th><th>Độ dài</th></tr>' +
-      m.edges.map(e => '<tr><td>' + dispNameOf(state.shape, e.from) + dispNameOf(state.shape, e.to) + '</td><td>' + fmt(e.length) + '</td></tr>').join('');
-    $('angleTable').innerHTML = '<tr><th>Góc đặc trưng</th><th>Số đo</th></tr>' +
-      (m.angles3 && m.angles3.length
-        ? m.angles3.map(a => '<tr><td>' + a.label + '</td><td>' + fmt(a.deg) + '°</td></tr>').join('')
-        : '<tr><td colspan="2">—</td></tr>');
-    $('extraInfo').innerHTML = extraLines(state.key, state.shape, m).map(l => '• ' + l).join('<br>');
     if (state.schematic) {
       const th = typeof def.theory === 'function' ? def.theory(state.values, m) : def.theory;
       const steps = th ? th.slice() : (def.solid3D && def.steps ? def.steps(state.values, m, true) : genericSchematicSteps(def, state.shape, m));
@@ -3061,15 +2976,7 @@ if (typeof document !== 'undefined') {
   function renderResults() {
     const m = state.measured, def = SHAPE_DEFS[state.key];
     if (def.solid3D) { renderResults3D(m, def); return; }
-    const mc2 = $('measureCard'); if (mc2) mc2.style.display = state.schematic ? 'none' : '';
-    $('chipPeri').textContent = state.schematic ? 'Chu vi: — (không số đo)' : 'Chu vi: ' + fmt(m.perimeter);
-    $('chipArea').textContent = state.schematic ? 'Diện tích: —' : 'Diện tích: ' + fmt(m.area);
     $('chipType').textContent = classify(state.key, state.shape, m);
-    $('sideTable').innerHTML = '<tr><th>Cạnh</th><th>Độ dài</th></tr>' +
-      m.edges.map(e => '<tr><td>' + e.from + e.to + '</td><td>' + fmt(e.length) + '</td></tr>').join('');
-    $('angleTable').innerHTML = '<tr><th>Góc tại đỉnh</th><th>Số đo</th></tr>' +
-      m.angles.map(a => '<tr><td>∠' + a.vertex + '</td><td>' + fmt(a.deg) + '°</td></tr>').join('');
-    $('extraInfo').innerHTML = extraLines(state.key, state.shape, m).map(l => '• ' + l).join('<br>');
     if (state.schematic) {
       const th = typeof def.theory === 'function' ? def.theory(state.values, m) : def.theory;
       const steps = th ? th.slice() : genericSchematicSteps(def, state.shape, m);
@@ -3090,7 +2997,7 @@ if (typeof document !== 'undefined') {
 
   /* --- Giải + vẽ --- */
   function solve(fit) {
-    state.schematic = !!($('optSchematic') && $('optSchematic').checked);
+    state.schematic = true; // luôn ở chế độ chứng minh: không nhập số đo, không tính toán
     state.highlightPlanes = state.pendingPlanes || [];
     state.pendingPlanes = null;
     try {
@@ -3110,7 +3017,7 @@ if (typeof document !== 'undefined') {
       if (hintEl) hintEl.innerHTML = is3D
         ? '🧊 <b>Hình không gian</b> vẽ theo phép chiếu song song — <b>nét liền</b> là cạnh nhìn thấy, <b>nét đứt</b> là cạnh khuất; đoạn tím nét đứt là chiều cao / hình chiếu.'
         : '💡 <b>Kéo trực tiếp</b> các điểm A, B, C, D trên hình để thay đổi hình — độ dài, góc, diện tích tự cập nhật theo thời gian thực.';
-      showMsg(is3D ? 'Đã dựng khối 3D từ số đo bạn nhập. Chọn hình khác hoặc đổi số đo rồi bấm Vẽ hình & Giải để xem lại.' : 'Đã dựng hình từ số đo bạn nhập. Kéo các điểm trên hình để khám phá thêm.', true);
+      showMsg(is3D ? 'Đã dựng hình khối không gian. Xem chứng minh bằng định lý ở mục Lời giải bên dưới.' : 'Đã dựng hình từ số đo bạn nhập. Kéo các điểm trên hình để khám phá thêm.', true);
     } catch (err) {
       showMsg('⚠ ' + err.message, false);
     }
@@ -3211,24 +3118,12 @@ if (typeof document !== 'undefined') {
     $('shapeSelect').addEventListener('change', e => {
       state.key = e.target.value;
       state.parsedText = null;
-      $('optSchematic').checked = !!SHAPE_DEFS[state.key].solid3D; // lớp 11: mặc định chứng minh, không tính số
+      state.schematic = true;
       renderFieldsAndPresets();
       solve(true);
     });
-    $('presetSelect').addEventListener('change', e => {
-      const def = SHAPE_DEFS[state.key];
-      if (e.target.value === '') return;
-      const preset = def.presets[Number(e.target.value)];
-      for (const f of def.fields) {
-        const el = document.getElementById('fld_' + f.id);
-        if (el && preset.values[f.id] !== undefined) el.value = preset.values[f.id];
-      }
-      solve(true);
-    });
-    $('btnSolve').addEventListener('click', () => { state.parsedText = null; solve(true); });
-    $('btnFit').addEventListener('click', () => { if (!state.shape) return; if (SHAPE_DEFS[state.key].solid3D) { draw(); } else { state.T = fitTransform(state.shape); draw(); } });
-    ['optLengths', 'optAngles', 'optTicks', 'optGrid', 'optFill'].forEach(id => $(id).addEventListener('change', draw));
-    $('optSchematic').addEventListener('change', () => { state.schematic = $('optSchematic').checked; draw(); renderResults(); });
+    // (đã bỏ form nhập số đo, bài mẫu và nút Vẽ hình & Giải — chỉ chọn khối hoặc dán đề/ảnh)
+    ['optAngles', 'optTicks', 'optGrid', 'optFill'].forEach(id => $(id).addEventListener('change', draw));
     $('btnPNG').addEventListener('click', exportPNG);
     $('btnSVG').addEventListener('click', () => downloadBlob(new Blob([serializedSVG()], { type: 'image/svg+xml' }), 'hinh-ve.svg'));
     const copyStmt = () => { copyText(state.statementText || '').then(() => showMsg('Đã chép đề + lời giải. Dán vào vở ghi chú/tin nhắn của bạn.', true)); };
@@ -3255,6 +3150,11 @@ if (typeof document !== 'undefined') {
         $('deText').select();
         return;
       }
+      if (!SHAPE_DEFS[res.key].solid3D) {
+        $('parseLog').innerHTML = '🔍 Đề này thuộc <b>hình phẳng</b> — bản GeoTool hiện tại chỉ xử lý <b>hình học không gian lớp 11</b>: vẽ hình khối và chứng minh bằng định lý/tính chất. Hãy dán đề không gian (chóp, lăng trụ, tứ diện, hộp…).';
+        showMsg('⚠ Đây là bài hình phẳng — bản này chỉ vẽ hình và chứng minh hình học không gian lớp 11.', false);
+        return;
+      }
       state.parsedText = text;
       state.pendingPlanes = planesInfo;
       state.key = res.key;
@@ -3265,7 +3165,7 @@ if (typeof document !== 'undefined') {
         const el = document.getElementById('fld_' + f.id);
         if (el && res.values[f.id] != null) el.value = res.values[f.id];
       }
-      $('optSchematic').checked = !!res.schematic;
+      state.schematic = true;
       solve(true);
       const segTxt = Object.entries(res.segs || {}).map(([k, v]) => k + ' = ' + fmt(v)).join(', ');
       const missingTxt = res.schematic
@@ -3294,7 +3194,7 @@ if (typeof document !== 'undefined') {
       }
     }
     $('btnParse').addEventListener('click', parseAndDraw);
-    $('btnGenMCQ').addEventListener('click', generateMCQ);
+    // (đã bỏ sinh câu trắc nghiệm tính toán)
     $('btnRevealAns').addEventListener('click', revealMCQ);
     $('deText').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); parseAndDraw(); } });
     /* --- Nhập ảnh đề bài + crop khung đề + OCR --- */
