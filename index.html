@@ -1891,6 +1891,8 @@ function repairOCRText(raw) {
     return /\d/.test(fixed) ? tok : fixed;
   });
   t = t.replace(/\bS-([A-D]{3,4})\b/g, 'S.$1');
+  // ký hiệu mặt phẳng có khoảng trắng: "( SAD )" -> "(SAD)", "(S BC)" -> "(SBC)"
+  t = t.replace(/\(\s*([A-Z]′?(?:\s*[A-Z]′?){1,3})\s*\)/g, (m, g1) => '(' + g1.replace(/\s+/g, '') + ')');
   t = t.replace(/điểm\s*0(?![\d.,])/gi, 'điểm O');
   t = t.replace(/\bc\s+ó(?=\s|,|$)/g, 'có').replace(/\bl\s+à(?=\s|,|$)/g, 'là');
   return t;
@@ -2168,7 +2170,7 @@ function lenVer(v) { return Math.hypot(v.x, v.y, v.z || 0); }
 /** Đánh giá một phương án mệnh đề (song song/vuông góc/trung điểm/bằng nhau) đúng hay sai. */
 function evalStatementOption(shape, optText) {
   if (!shape || !shape.points) return null;
-  const t = String(optText || '').replace(/[’‘]/g, '′');
+  const t = String(optText || '').replace(/[’‘]/g, '′').replace(/\(\s*([A-Z]′?(?:\s*[A-Z]′?){1,3})\s*\)/g, (m, g1) => '(' + g1.replace(/\s+/g, '') + ')');
   let mm = t.match(/trung điểm của\s*(?:đoạn\s*)?([A-Z]′?)([A-Z]′?)/);
   if (mm) {
     const p1 = shape.points[mm[1]], p2 = shape.points[mm[2]];
@@ -2272,6 +2274,23 @@ function virtualPoints(shape, stem) {
   });
   return pts;
 }
+/** Trích xuất các mặt phẳng được nhắc dạng (XYZ) / (XYZW) trong đề (đã chuẩn hoá khoảng trắng). */
+function extractPlanes(text) {
+  const t = String(text || '').replace(/[’‘]/g, '′');
+  const out = [], seen = new Set();
+  const re = /\(\s*([A-Z]′?(?:\s*[A-Z]′?){2,3})\s*\)/g;
+  let mm;
+  while ((mm = re.exec(t))) {
+    const letters = mm[1].replace(/\s+/g, '').match(/[A-Z]′?/g) || [];
+    if (letters.length < 3) continue;
+    if (new Set(letters).size !== letters.length) continue;
+    const key = letters.slice().sort().join(',');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(letters);
+  }
+  return out;
+}
 /** Tìm phương án đúng cho một câu trắc nghiệm đã có hình dựng sẵn. */
 function solveMCQ(key, shape, m, values, stem, options) {
   const low = String(stem).toLowerCase();
@@ -2333,6 +2352,8 @@ function analyzeProblem(raw) {
     const shape = def.build(parsed.values);
     const m = def.solid3D ? measure3D(shape) : measure(shape);
     out.shape = shape; out.measured = m;
+    const vpAll = virtualPoints(shape, split.stem);
+    out.planes = extractPlanes(split.stem).filter(pl => pl.every(p => vpAll[p]));
     if (out.mode === 'mcq') {
       const sol = solveMCQ(parsed.key, shape, m, parsed.values, split.stem, split.options);
       out.correctIndex = sol.correctIndex;
@@ -2348,7 +2369,7 @@ function analyzeProblem(raw) {
 
 /* Export lõi để test bằng Node (không ảnh hưởng trình duyệt) */
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { P, dist, polygonArea, angleAt, pointFromDistances, pointFrom3Distances, SHAPE_DEFS, measure, measure3D, faceAreaOf, classify, edgeLen, fmt, parseProblem, parseNumExpr, repairOCRText, splitOptions, evalOptionExpr, evalStatementOption, virtualPoints, analyzeProblem, solveMCQ };
+  module.exports = { P, dist, polygonArea, angleAt, pointFromDistances, pointFrom3Distances, SHAPE_DEFS, measure, measure3D, faceAreaOf, classify, edgeLen, fmt, parseProblem, parseNumExpr, repairOCRText, extractPlanes, splitOptions, evalOptionExpr, evalStatementOption, virtualPoints, analyzeProblem, solveMCQ };
 }
 
 /* ---------- 2. GIAO DIỆN (chỉ chạy trong trình duyệt) ---------- */
@@ -2609,6 +2630,7 @@ if (typeof document !== 'undefined') {
       const col = [Math.round(186 * shade), Math.round(214 * shade), Math.round(252 * shade)];
       return {
         verts: verts, visible: dot3(n, viewDir) > 0, depth: depthOf(centroidOf(pts3)),
+        highlighted: (state.highlightPlanes || []).some(pl => pl.every(p => verts.indexOf(p) >= 0)),
         fill: 'rgb(' + Math.min(255, col[0]) + ',' + Math.min(255, col[1]) + ',' + Math.min(255, col[2]) + ')',
       };
     });
@@ -2633,7 +2655,7 @@ if (typeof document !== 'undefined') {
     const sortedFaces = faceInfo.slice().sort((a, b) => a.depth - b.depth);
     for (const f of sortedFaces) {
       const pts = f.verts.map(n => sp[n].x.toFixed(1) + ',' + sp[n].y.toFixed(1)).join(' ');
-      h += '<polygon points="' + pts + '" fill="' + (opt.fill ? f.fill : 'none') + '" fill-opacity="0.95" stroke="none"/>';
+      h += '<polygon points="' + pts + '" fill="' + (f.highlighted ? 'rgba(249,115,22,0.55)' : (opt.fill ? f.fill : 'none')) + '" fill-opacity="0.95" stroke="none"/>';
     }
     // đoạn phụ: chiều cao, hình chiếu, trung tuyến
     for (const seg of shape.segments || []) {
@@ -2891,6 +2913,8 @@ if (typeof document !== 'undefined') {
   /* --- Giải + vẽ --- */
   function solve(fit) {
     state.schematic = !!($('optSchematic') && $('optSchematic').checked);
+    state.highlightPlanes = state.pendingPlanes || [];
+    state.pendingPlanes = null;
     try {
       const values = readParams();
       const built = def_build(state.key, values);
@@ -3039,11 +3063,12 @@ if (typeof document !== 'undefined') {
         $('deText').focus();
         return;
       }
-      let res, mcqInfo = null;
+      let res, mcqInfo = null, planesInfo = [];
       try {
         const aRes = analyzeProblem(text);
         res = aRes.parsed;
         if (aRes.mode === 'mcq') mcqInfo = aRes;
+        planesInfo = aRes.planes || [];
       } catch (e) { showMsg('Không phân tích được đề: ' + e.message, false); return; }
       if (res.recognized === false) {
         $('parseLog').innerHTML = '🔍 <b>Chưa nhận dạng được hình</b> từ nội dung đã dán. Hãy dán <b>nguyên văn đề bài</b> (có tên hình và các điểm, ví dụ “Cho hình chóp S.ABC…” hoặc “Cho △ABC…”) rồi bấm Phân tích lại. Lưu ý: ô này cần chứa đề bài, không phải câu thông báo của tool.';
@@ -3053,6 +3078,7 @@ if (typeof document !== 'undefined') {
         return;
       }
       state.parsedText = text;
+      state.pendingPlanes = planesInfo;
       state.key = res.key;
       $('shapeSelect').value = res.key;
       renderFieldsAndPresets();
@@ -3072,7 +3098,8 @@ if (typeof document !== 'undefined') {
       $('parseLog').innerHTML = '🔍 <b>Đã nhận dạng:</b> ' + def.name + '<br>' +
         (segTxt ? '<b>Đoạn thẳng đọc được:</b> ' + segTxt + '<br>' : '') + missingTxt +
         (res.note ? '<br><b>Nhận xét về đề:</b> ' + res.note : '') +
-        (mcqInfo ? '<br><b>Dạng trắc nghiệm:</b> ' + mcqInfo.options.length + ' phương án — chọn đáp án ở khung 🎯 bên dưới.' : '<br><b>Dạng tự luận:</b> xem lời giải/chứng minh ở trên.');
+        (mcqInfo ? '<br><b>Dạng trắc nghiệm:</b> ' + mcqInfo.options.length + ' phương án — chọn đáp án ở khung 🎯 bên dưới.' : '<br><b>Dạng tự luận:</b> xem lời giải/chứng minh ở trên.') +
+        (planesInfo.length ? '<br><b>Mặt phẳng nhắc trong đề (tô cam trên hình):</b> ' + planesInfo.map(pl => '(' + pl.join('') + ')').join(', ') : '');
       showMsg(res.schematic
         ? '🧩 Đã bật chế độ chứng minh (hình cấu hình): vẽ quan hệ hình học và chứng minh bằng định lý/tính chất, không tính số.'
         : ((res.missing && res.missing.length)
