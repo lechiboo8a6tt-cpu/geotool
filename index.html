@@ -1875,6 +1875,10 @@ function parseNumExpr(s) {
   return v;
 }
 const NUM_RE = '\\d+(?:[.,]\\d+)?(?:\\s*/\\s*\\d+(?:[.,]\\d+)?)?(?:\\s*√\\s*\\d+(?:[.,]\\d+)?)?|√\\s*\\d+(?:[.,]\\d+)?';
+/** Bỏ dấu tiếng Việt (giữ nguyên hoa/thường) để so khớp từ khóa không dấu. */
+function stripDiacritics(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+}
 /**
  * Sửa các lỗi ký tự OCR điển hình trong đề hình học:
  * token trộn chữ-số (48CD -> ABCD, S8 -> SB), Ø -> O, S-ABCD -> S.ABCD, "c ó" -> "có".
@@ -1891,6 +1895,7 @@ function repairOCRText(raw) {
     return /\d/.test(fixed) ? tok : fixed;
   });
   t = t.replace(/\bS-([A-D]{3,4})\b/g, 'S.$1');
+  t = t.replace(/\b5\.([A-D]{3,4})\b/g, 'S.$1'); // OCR đọc S thành 5: "5.ABCD" -> "S.ABCD"
   // ký hiệu mặt phẳng có khoảng trắng: "( SAD )" -> "(SAD)", "(S BC)" -> "(SBC)"
   t = t.replace(/\(\s*([A-Z]′?(?:\s*[A-Z]′?){1,3})\s*\)/g, (m, g1) => '(' + g1.replace(/\s+/g, '') + ')');
   t = t.replace(/điểm\s*0(?![\d.,])/gi, 'điểm O');
@@ -1903,7 +1908,7 @@ function repairOCRText(raw) {
  * trong `missing` để giao diện cảnh báo (và dùng mặc định của form).
  */
 function parseProblem(raw) {
-  const text = repairOCRText(raw);
+  const text = stripDiacritics(repairOCRText(raw));
   const low = text.toLowerCase();
   const segs = {};
   let mm;
@@ -1912,7 +1917,7 @@ function parseProblem(raw) {
     const k = mm[1].replace(/\s+/g, ''), v = parseNumExpr(mm[2]);
     if (Number.isFinite(v) && segs[k] == null) segs[k] = v;
   }
-  const segRe2 = new RegExp('(?:độ dài|cạnh|đoạn thẳng)\\s+([A-Z]′?[A-Z]′?)\\s*(?:là|bằng|=)?\\s*(' + NUM_RE + ')', 'g');
+  const segRe2 = new RegExp('(?:do dai|canh|doan thang)\\s+([A-Z]′?[A-Z]′?)\\s*(?:la|bang|=)?\\s*(' + NUM_RE + ')', 'g');
   while ((mm = segRe2.exec(text))) {
     const k = mm[1].replace(/\s+/g, ''), v = parseNumExpr(mm[2]);
     if (Number.isFinite(v) && segs[k] == null) segs[k] = v;
@@ -1929,15 +1934,15 @@ function parseProblem(raw) {
   }
   const seg2 = (a, b) => (segs[a + b] != null ? segs[a + b] : (segs[b + a] != null ? segs[b + a] : NaN));
   const matchNum = re => { const m = text.match(re); return m ? parseNumExpr(m[1]) : NaN; };
-  let sideG = matchNum(new RegExp('cạnh\\s+(?:đáy\\s+)?(?:bằng\\s+|là\\s+|=\\s*)?(' + NUM_RE + ')', 'i'));
-  if (!Number.isFinite(sideG)) sideG = matchNum(new RegExp('đáy\\s+(?:bằng|là|=)\\s*(' + NUM_RE + ')', 'i'));
-  const dayLon = matchNum(new RegExp('đáy lớn[^0-9√]{0,25}(' + NUM_RE + ')', 'i'));
-  const dayNho = matchNum(new RegExp('đáy nhỏ[^0-9√]{0,25}(' + NUM_RE + ')', 'i'));
-  const chieuCao = matchNum(new RegExp('chiều cao[^0-9√]{0,25}(' + NUM_RE + ')', 'i'));
+  let sideG = matchNum(new RegExp('canh\\s+(?:day\\s+)?(?:bang\\s+|la\\s+|=\\s*)?(' + NUM_RE + ')', 'i'));
+  if (!Number.isFinite(sideG)) sideG = matchNum(new RegExp('day\\s+(?:bang|la|=)\\s*(' + NUM_RE + ')', 'i'));
+  const dayLon = matchNum(new RegExp('day lon[^0-9√]{0,25}(' + NUM_RE + ')', 'i'));
+  const dayNho = matchNum(new RegExp('day nho[^0-9√]{0,25}(' + NUM_RE + ')', 'i'));
+  const chieuCao = matchNum(new RegExp('chieu cao[^0-9√]{0,25}(' + NUM_RE + ')', 'i'));
   const missing = [];
   // Nhận xét riêng cho mẫu đề kinh điển: chiếu O lên (SAD) theo phương SB trên đáy hình bình hành
   let note = '';
-  if (/\bSB\b/.test(text) && /song|chiếu|phương/.test(low) && (/\(sad\)/.test(low.replace(/\s/g, '')) || /hình/.test(low))) {
+  if (/\bSB\b/.test(text) && /song|chieu|phuong/.test(low) && (/\(sad\)/.test(low.replace(/\s/g, '')) || /hinh/.test(low))) {
     note = 'Hình chiếu song song của O lên (SAD) theo phương SB là <b>trung điểm của SD</b> (điểm M trên hình): trong △SBD, OM là đường trung bình nên OM ∥ SB và M ∈ SD ⊂ (SAD).';
   }
   function seg2NoteSB(l) { return /sb/.test(l); }
@@ -1951,12 +1956,12 @@ function parseProblem(raw) {
       values[f.id] = v;
     }
     const hasNums = Object.keys(segs).length > 0 || Number.isFinite(sideG) || Number.isFinite(chieuCao);
-    const asksCalc = /tính\s+(thể tích|diện tích|chu vi|độ dài|khoảng cách)/.test(low);
-    const is3DP = /chóp|lăng trụ|tứ diện|hộp|lập phương/.test(low);
+    const asksCalc = /tinh\s+(the tich|dien tich|chu vi|do dai|khoang cach)/.test(low);
+    const is3DP = /chop|lang tru|tu dien|\bhop\b|lap phuong/.test(low);
     // Toán lớp 11 chủ yếu là chứng minh bằng định lý/tính chất: mặc định chế độ cấu hình,
     // chỉ tính số khi đề vừa yêu cầu tính toán vừa có số đo cụ thể.
     const schematic = !hasNums || (is3DP && !asksCalc);
-    const recognized = !(key === 'tri_sss' && Object.keys(segs).length === 0 && !/tam giác|△/.test(text));
+    const recognized = !(key === 'tri_sss' && Object.keys(segs).length === 0 && !/tam giac|△/.test(text));
     return { key: key, values: values, missing: missing, segs: segs, angles: angles, note: note, schematic: schematic, recognized: recognized };
   }
   const A_ = 'A′', B_ = 'B′';
@@ -1965,11 +1970,18 @@ function parseProblem(raw) {
   const hPrism = [seg2('A', A_), chieuCao];
 
   /* --- 3D trước (chứa nhiều từ khoá 2D nên phải xét trước) --- */
-  if (has(/tứ diện đều/)) {
+  if (has(/tu dien deu/)) {
     return fill('tetra_reg', { a: [seg2('A', 'B'), seg2('S', 'A'), sideG] });
   }
-  if (has(/tứ diện/)) {
-    const saPerp = has(/sa\s*⊥/) || has(/sa\s+vuông góc/);
+  if (has(/tu dien/)) {
+    if (/tu dien\s*abcd/.test(low) && !/s\.abcd/.test(low)) {
+      // tứ diện đặt tên ABCD (không có S): đỉnh D đóng vai trò S trong form dựng hình
+      return fill('tetra_general', {
+        AB: [seg2('A', 'B')], AC: [seg2('A', 'C')], BC: [seg2('B', 'C')],
+        SA: [seg2('D', 'A')], SB: [seg2('D', 'B')], SC: [seg2('D', 'C')],
+      });
+    }
+    const saPerp = has(/sa\s*⊥/) || has(/sa\s+vuong goc/);
     if (saPerp || (Number.isFinite(seg2('S', 'A')) && Number.isFinite(seg2('A', 'B')) && Number.isFinite(seg2('A', 'C')) && !Number.isFinite(seg2('S', 'B')))) {
       return fill('tetra_right', { AB: [seg2('A', 'B')], AC: [seg2('A', 'C')], SA: [seg2('S', 'A'), chieuCao] });
     }
@@ -1979,57 +1991,57 @@ function parseProblem(raw) {
     });
   }
   const pyrContext = /s\.abcd|s\.abc/.test(low) || /\(sad\)|\(sbc\)|\(sab\)|\(scd\)/.test(low.replace(/\s/g, '')) || /\bS[A-D]\b/.test(text);
-  if (has(/chóp cụt/)) {
+  if (has(/chop cut/)) {
     return fill('frustum3', {
       a: [seg2('A', 'B'), dayLon, sideG], a1: [seg2(A_, B_), dayNho],
       h: [seg2('O', 'O′'), chieuCao],
     });
   }
-  if (has(/chóp/) || pyrContext) {
-    if (has(/bình hành/)) {
+  if (has(/chop/) || pyrContext) {
+    if (has(/binh hanh/)) {
       return fill('pyr_para', { AB: [seg2('A', 'B')], AD: [seg2('A', 'D'), seg2('B', 'C')], angA: angA, h: [seg2('S', 'O'), chieuCao] });
     }
-    const isQuad = has(/tứ giác/) || /S\.\s*ABCD/.test(text);
+    const isQuad = has(/tu giac/) || /S\.\s*ABCD/.test(text);
     return fill(isQuad ? 'pyr4' : 'pyr3', {
       a: [seg2('A', 'B'), seg2('B', 'C'), sideG],
       h: [seg2('S', 'O'), chieuCao],
     });
   }
-  if (has(/lăng trụ/)) {
-    if (has(/bình hành/)) {
+  if (has(/lang tru/)) {
+    if (has(/binh hanh/)) {
       return fill('prism_para', { AB: [seg2('A', 'B')], AD: [seg2('A', 'D'), seg2('B', 'C')], angA: angA, h: hPrism });
     }
-    const isQuad = has(/hình vuông/) || has(/tứ giác/) || /ABCD/.test(text);
+    const isQuad = has(/hinh vuong/) || has(/tu giac/) || /ABCD/.test(text);
     return fill(isQuad ? 'prism4' : 'prism3', { a: [seg2('A', 'B'), seg2('B', 'C'), sideG], h: hPrism });
   }
-  if (has(/lập phương/)) {
+  if (has(/lap phuong/)) {
     return fill('cube3', { a: [seg2('A', 'B'), seg2('A', A_), sideG] });
   }
-  if (has(/hộp/)) {
+  if (has(/\bhop\b/)) {
     return fill('cuboid', { AB: [seg2('A', 'B'), sideG], AD: [seg2('A', 'D'), seg2('B', 'C')], h: hPrism });
   }
 
   /* --- 2D --- */
-  if (has(/hình vuông/)) {
+  if (has(/hinh vuong/)) {
     return fill('quad_square', { a: [seg2('A', 'B'), seg2('A', 'D'), sideG] });
   }
-  if (has(/hình chữ nhật/)) {
+  if (has(/hinh chu nhat/)) {
     return fill('quad_rect', { AB: [seg2('A', 'B')], AD: [seg2('A', 'D'), seg2('B', 'C')] });
   }
-  if (has(/hình thoi/)) {
+  if (has(/hinh thoi/)) {
     const ac = seg2('A', 'C'), bd = seg2('B', 'D');
     if (Number.isFinite(ac) && Number.isFinite(bd)) return fill('quad_rhombus_diag', { AC: [ac], BD: [bd] });
     return fill('quad_rhombus_side', { a: [seg2('A', 'B'), sideG], angA: angA });
   }
-  if (has(/bình hành/)) {
+  if (has(/binh hanh/)) {
     return fill('quad_para', { AB: [seg2('A', 'B')], AD: [seg2('A', 'D'), seg2('B', 'C')], angA: angA });
   }
-  if (has(/hình thang/)) {
+  if (has(/hinh thang/)) {
     const dc = [seg2('D', 'C'), dayLon], ab = [seg2('A', 'B'), dayNho];
-    if (has(/cân/)) return fill('quad_trap', { DC: dc, AB: ab, AD: [seg2('A', 'D'), seg2('B', 'C')] });
+    if (has(/\bcan\b/)) return fill('quad_trap', { DC: dc, AB: ab, AD: [seg2('A', 'D'), seg2('B', 'C')] });
     return fill('quad_trap_general', { DC: dc, AB: ab, AD: [seg2('A', 'D')], BC: [seg2('B', 'C')] });
   }
-  if (has(/tứ giác/) || (Number.isFinite(seg2('A', 'C')) && Number.isFinite(seg2('A', 'D')) && Number.isFinite(seg2('C', 'D')))) {
+  if (has(/tu giac/) || (Number.isFinite(seg2('A', 'C')) && Number.isFinite(seg2('A', 'D')) && Number.isFinite(seg2('C', 'D')))) {
     return fill('quad_general', {
       AB: [seg2('A', 'B')], BC: [seg2('B', 'C')], CD: [seg2('C', 'D')], DA: [seg2('D', 'A')], AC: [seg2('A', 'C')],
     });
@@ -2037,11 +2049,11 @@ function parseProblem(raw) {
 
   /* --- Tam giác --- */
   const ab = seg2('A', 'B'), ac = seg2('A', 'C'), bc = seg2('B', 'C');
-  if (has(/đều/)) {
+  if (has(/\bdeu\b/)) {
     return fill('tri_equi', { a: [ab, bc, ac, sideG] });
   }
   let rightV = null;
-  const mR = text.match(/vuông tại\s*\(?\s*([A-Z])\b/);
+  const mR = text.match(/vuong tai\s*\(?\s*([A-Z])\b/);
   if (mR) rightV = mR[1];
   if (!rightV) {
     const mP = text.match(/([A-Z]′?)([A-Z]′?)\s*⊥\s*\(?\s*([A-Z]′?)([A-Z]′?)/);
@@ -2070,7 +2082,7 @@ function parseProblem(raw) {
     else if (!Number.isFinite(pair[l2k]) && Number.isFinite(pair[hk]) && Number.isFinite(pair[l1k])) pair[l2k] = Math.sqrt(Math.max(0, pair[hk] * pair[hk] - pair[l1k] * pair[l1k]));
     return fill('tri_sss', { AB: [pair['AB']], AC: [pair['AC']], BC: [pair['BC']] });
   }
-  const mI = text.match(/cân tại\s*\(?\s*([A-Z])\b/);
+  const mI = text.match(/can tai\s*\(?\s*([A-Z])\b/);
   if (mI && ['A', 'B', 'C'].indexOf(mI[1]) >= 0) {
     const X = mI[1];
     const o = ['A', 'B', 'C'].filter(v => v !== X);
@@ -2170,8 +2182,8 @@ function lenVer(v) { return Math.hypot(v.x, v.y, v.z || 0); }
 /** Đánh giá một phương án mệnh đề (song song/vuông góc/trung điểm/bằng nhau) đúng hay sai. */
 function evalStatementOption(shape, optText) {
   if (!shape || !shape.points) return null;
-  const t = String(optText || '').replace(/[’‘]/g, '′').replace(/\(\s*([A-Z]′?(?:\s*[A-Z]′?){1,3})\s*\)/g, (m, g1) => '(' + g1.replace(/\s+/g, '') + ')');
-  let mm = t.match(/trung điểm của\s*(?:đoạn\s*)?([A-Z]′?)([A-Z]′?)/);
+  const t = stripDiacritics(optText || '').replace(/[’‘]/g, '′').replace(/\(\s*([A-Z]′?(?:\s*[A-Z]′?){1,3})\s*\)/g, (m, g1) => '(' + g1.replace(/\s+/g, '') + ')');
+  let mm = t.match(/trung diem cua\s*(?:doan\s*)?([A-Z]′?)([A-Z]′?)/);
   if (mm) {
     const p1 = shape.points[mm[1]], p2 = shape.points[mm[2]];
     if (p1 && p2) {
@@ -2190,6 +2202,41 @@ function evalStatementOption(shape, optText) {
       if (u && lenVer(n) > 1e-9) return lenVer(cross3(u, n)) <= 1e-6 * lenVer(u) * lenVer(n); // đường thẳng ⊥ mặt phẳng ⟺ chỉ phương song song pháp tuyến
     }
     return null;
+  }
+  mm = t.match(/([A-Z]′?)\s+la\s+trong\s+tam(?:\s*cua)?\s*(?:tam giac\s*)?([A-Z]′?)([A-Z]′?)([A-Z]′?)/);
+  if (mm) {
+    const pc = shape.points[mm[1]], p1 = shape.points[mm[2]], p2 = shape.points[mm[3]], p3 = shape.points[mm[4]];
+    if (pc && p1 && p2 && p3) return dist(pc, mul(add(add(p1, p2), p3), 1 / 3)) < 1e-6;
+    return null;
+  }
+  mm = t.match(/([A-Z]′?)\s+(?:thuoc|nam tren|nam trong)\s*\(\s*([A-Z]′?)([A-Z]′?)([A-Z]′?)\s*\)/);
+  if (mm) {
+    const pc = shape.points[mm[1]], p1 = shape.points[mm[2]], p2 = shape.points[mm[3]], p3 = shape.points[mm[4]];
+    if (pc && p1 && p2 && p3) {
+      const n = cross3(sub(p2, p1), sub(p3, p1));
+      if (lenVer(n) > 1e-9) return Math.abs(dot3(sub(pc, p1), n)) <= 1e-6 * lenVer(n) * Math.max(1, lenVer(sub(pc, p1)));
+    }
+    return null;
+  }
+  const parenGroups = [...t.matchAll(/\(\s*((?:[A-Z]′?\s*){3,4})\)/g)].map(x => x[1].replace(/\s+/g, '').match(/[A-Z]′?/g));
+  if (parenGroups.length >= 2) {
+    const firstEnd = t.indexOf(')') + 1;
+    const secondStart = t.indexOf('(', firstEnd);
+    const between = t.slice(firstEnd, secondStart);
+    if (/(∥|⊥|song\s*song)/.test(between)) {
+      const plA = parenGroups[0].slice(0, 3), plB = parenGroups[1].slice(0, 3);
+      const a1 = shape.points[plA[0]], a2 = shape.points[plA[1]], a3 = shape.points[plA[2]];
+      const b1 = shape.points[plB[0]], b2 = shape.points[plB[1]], b3 = shape.points[plB[2]];
+      if (a1 && a2 && a3 && b1 && b2 && b3) {
+        const na = cross3(sub(a2, a1), sub(a3, a1)), nb = cross3(sub(b2, b1), sub(b3, b1));
+        if (lenVer(na) > 1e-9 && lenVer(nb) > 1e-9) {
+          return between.indexOf('⊥') >= 0
+            ? Math.abs(dot3(na, nb)) <= 1e-6 * lenVer(na) * lenVer(nb)
+            : lenVer(cross3(na, nb)) <= 1e-6 * lenVer(na) * lenVer(nb);
+        }
+      }
+      return null;
+    }
   }
   mm = t.match(/([A-Z]′?[A-Z]′?)\s*⊥\s*([A-Z]′?[A-Z]′?)(?![A-Z′(])/);
   if (mm) {
@@ -2257,21 +2304,30 @@ function collectQuantities(key, shape, m, values) {
 /** Điểm phụ do đề tự đặt: "M, N, P lần lượt là trung điểm của AB, CD, SD" -> toạ độ trung điểm tương ứng. */
 function virtualPoints(shape, stem) {
   const pts = Object.assign({}, shape.points);
-  const t = String(stem || '').replace(/[’‘]/g, '′');
-  const idx = t.indexOf('lần lượt là trung điểm');
+  for (const k of Object.keys(pts)) {
+    if (/1$/.test(k)) pts[k.slice(0, -1) + '′'] = pts[k];
+    else if (/′$/.test(k)) pts[k.slice(0, -1) + '1'] = pts[k];
+  }
+  const t = stripDiacritics(stem || '').replace(/[’‘]/g, '′');
+  const idx = t.indexOf('lan luot la trung diem');
   if (idx < 0) return pts;
   const nm = t.slice(0, idx).match(/([A-Z](?:\s*,\s*[A-Z])+)\s*$/);
   if (!nm) return pts;
   const names = nm[1].split(',').map(s => s.trim()).filter(Boolean);
-  let after = t.slice(idx + 'lần lượt là trung điểm'.length);
+  let after = t.slice(idx + 'lan luot la trung diem'.length);
   const dot = after.indexOf('.');
   if (dot >= 0) after = after.slice(0, dot);
-  const pieces = after.split(/,|\s+và\s+/).map(s => s.trim()).filter(Boolean);
+  const pieces = after.split(/,|\s+va\s+/).map(s => s.trim()).filter(Boolean);
   names.forEach((name, i) => {
     const tokMatch = (pieces[i] || '').match(/([A-Z]′?[A-Z]′?)\s*$/);
     const sk = tokMatch ? segKeysOf(tokMatch[1]) : null;
     if (sk && pts[sk[0]] && pts[sk[1]]) pts[name] = mul(add(pts[sk[0]], pts[sk[1]]), 0.5);
   });
+  if (/tu dien\s*abcd/.test(stripDiacritics(stem || '').toLowerCase()) && pts.S && !pts.D) pts.D = pts.S;
+  for (const k of Object.keys(pts)) {
+    if (/1$/.test(k)) pts[k.slice(0, -1) + '′'] = pts[k];
+    else if (/′$/.test(k)) pts[k.slice(0, -1) + '1'] = pts[k];
+  }
   return pts;
 }
 /** Trích xuất các mặt phẳng được nhắc dạng (XYZ) / (XYZW) trong đề (đã chuẩn hoá khoảng trắng). */
@@ -2293,24 +2349,32 @@ function extractPlanes(text) {
 }
 /** Tìm phương án đúng cho một câu trắc nghiệm đã có hình dựng sẵn. */
 function solveMCQ(key, shape, m, values, stem, options) {
-  const low = String(stem).toLowerCase();
+  const low = stripDiacritics(stem).toLowerCase();
+  const stemBareForTargets = stripDiacritics(stem);
   const qs = collectQuantities(key, shape, m, values);
   let targets = [];
   const byKey = k => qs.filter(q => q.key === k);
-  if (/thể tích/.test(low)) targets = byKey('volume');
-  else if (/toàn phần/.test(low)) targets = byKey('totalArea');
+  if (/the tich/.test(low)) targets = byKey('volume');
+  else if (/toan phan/.test(low)) targets = byKey('totalArea');
   else if (/xung quanh/.test(low)) targets = byKey('lateralArea');
-  else if (/diện tích đáy/.test(low)) targets = byKey('baseArea');
+  else if (/dien tich day/.test(low)) targets = byKey('baseArea');
   else if (/chu vi/.test(low)) targets = byKey('perimeter');
-  else if (/khoảng cách/.test(low)) targets = byKey('distance');
-  else if (/góc/.test(low)) {
+  else if (/khoang cach/.test(low)) targets = byKey('distance');
+  else if (/goc/.test(low)) {
     const stemFlat = String(stem).replace(/\s+/g, '');
     const named = qs.filter(q => q.key.startsWith('angle:') && stemFlat.indexOf(q.display.replace(/\s+/g, '')) >= 0);
     targets = named.length ? named : qs.filter(q => q.key.startsWith('angle:'));
   }
-  else if (/độ dài/.test(low)) targets = qs.filter(q => q.key.startsWith('edge:'));
-  else if (/diện tích/.test(low)) targets = byKey('area').concat(byKey('baseArea'));
-  if (!targets.length) targets = qs.slice();
+  else if (/do dai/.test(low)) targets = qs.filter(q => q.key.startsWith('edge:'));
+  else if (/dien tich/.test(low)) targets = byKey('area').concat(byKey('baseArea'));
+  if (!targets.length) {
+    // câu hỏi tính độ dài một đoạn cụ thể ("Tính BC"): ưu tiên đoạn được nêu sau chữ "tính"
+    const flat = stemBareForTargets.replace(/\s+/g, '');
+    const tIdx = flat.toLowerCase().lastIndexOf('tinh');
+    const afterT = tIdx >= 0 ? flat.slice(tIdx) : flat;
+    const namedEdges = qs.filter(q => q.key.startsWith('edge:') && afterT.indexOf(q.key.slice(5)) >= 0);
+    targets = namedEdges.length ? namedEdges : qs.slice();
+  }
   const vars = Object.assign({}, values);
   for (const target of targets) {
     const hits = [];
@@ -2325,11 +2389,125 @@ function solveMCQ(key, shape, m, values, stem, options) {
       };
     }
   }
+  // Điểm thuộc mặt phẳng (phương án chỉ nêu tên điểm) / điểm đích là trọng tâm hay trung điểm
+  {
+    const vpT = virtualPoints(shape, stem);
+    const inPlaneT = (pt, pl) => {
+      const p1 = vpT[pl[0]], p2 = vpT[pl[1]], p3 = vpT[pl[2]];
+      if (!pt || !p1 || !p2 || !p3) return null;
+      const n = cross3(sub(p2, p1), sub(p3, p1));
+      if (lenVer(n) < 1e-9) return null;
+      return Math.abs(dot3(sub(pt, p1), n)) <= 1e-6 * lenVer(n) * Math.max(1, lenVer(sub(pt, p1)));
+    };
+    const candCoords = o => {
+      const ot = stripDiacritics(o.text);
+      const mm2 = ot.match(/trung diem cua\s*(?:doan\s*)?([A-Z]′?)([A-Z]′?)/);
+      if (mm2 && vpT[mm2[1]] && vpT[mm2[2]]) return mul(add(vpT[mm2[1]], vpT[mm2[2]]), 0.5);
+      const mn = ot.match(/diem\s+([A-Z]′?)/i);
+      if (mn && vpT[mn[1]]) return vpT[mn[1]];
+      const bare = ot.replace(/\s+/g, '');
+      if (/^[A-Z]′?$/.test(bare) && vpT[bare]) return vpT[bare];
+      return null;
+    };
+    let targetPt = null, targetDesc = '';
+    const tmCentroid = stemBareForTargets.match(/trong tam(?:\s*cua)?\s*(?:tam giac\s*)?([A-Z]′?)([A-Z]′?)([A-Z]′?)/i);
+    if (tmCentroid && vpT[tmCentroid[1]] && vpT[tmCentroid[2]] && vpT[tmCentroid[3]]) {
+      targetPt = mul(add(add(vpT[tmCentroid[1]], vpT[tmCentroid[2]]), vpT[tmCentroid[3]]), 1 / 3);
+      targetDesc = 'trọng tâm';
+    }
+    if (!targetPt) {
+      const tmMid = stemBareForTargets.match(/trung diem cua\s*(?:doan\s*)?([A-Z]′?)([A-Z]′?)/i);
+      if (tmMid && vpT[tmMid[1]] && vpT[tmMid[2]]) {
+        targetPt = mul(add(vpT[tmMid[1]], vpT[tmMid[2]]), 0.5);
+        targetDesc = 'trung điểm cần tìm';
+      }
+    }
+    if (targetPt) {
+      const hitsT = [];
+      options.forEach((o, i) => { const c = candCoords(o); if (c && dist(c, targetPt) < 1e-6) hitsT.push(i); });
+      if (hitsT.length === 1) {
+        return { correctIndex: hitsT[0], targetLabel: '', correctValue: NaN, note: 'Điểm ở phương án ' + options[hitsT[0]].letter + ' trùng với ' + targetDesc + ' tính theo tọa độ.' };
+      }
+    }
+    const belongM = stemBareForTargets.match(/(?:diem nao\s+)?(?:thuoc|nam tren|nam trong)\s*\(\s*([A-Z]′?)([A-Z]′?)([A-Z]′?)\s*\)/i)
+      || stemBareForTargets.match(/thuoc mat phang\s*\(\s*([A-Z]′?)([A-Z]′?)([A-Z]′?)\s*\)/i);
+    if (belongM && /diem nao|thuoc mat phang/.test(low)) {
+      const pl = [belongM[1], belongM[2], belongM[3]];
+      const hitsB = [];
+      options.forEach((o, i) => { const c = candCoords(o); if (c && inPlaneT(c, pl) === true) hitsB.push(i); });
+      if (hitsB.length === 1) {
+        return { correctIndex: hitsB[0], targetLabel: '', correctValue: NaN, note: 'Điểm ở phương án ' + options[hitsB[0]].letter + ' thuộc mặt phẳng (' + pl.join('') + ') (kiểm tra theo tọa độ).' };
+      }
+    }
+  }
+  // Giao tuyến của hai mặt phẳng: đường thẳng qua hai điểm thuộc cả hai mặt phẳng
+  if (/giao tuyen/.test(low)) {
+    const pls = extractPlanes(stem);
+    if (pls.length >= 2) {
+      const vpG = virtualPoints(shape, stem);
+      // điểm phụ có thể được định nghĩa ngay trong phương án, vd "G là trọng tâm của tam giác ABC"
+      options.forEach(o => {
+        const ot0 = stripDiacritics(o.text);
+        const gm = ot0.match(/([A-Z]′?)\s+la\s+trong\s+tam(?:\s*cua)?\s*(?:tam giac\s*)?([A-Z]′?)([A-Z]′?)([A-Z]′?)/i);
+        if (gm && vpG[gm[2]] && vpG[gm[3]] && vpG[gm[4]]) vpG[gm[1]] = mul(add(add(vpG[gm[2]], vpG[gm[3]]), vpG[gm[4]]), 1 / 3);
+      });
+      const inPlaneG = (pt, pl) => {
+        const p1 = vpG[pl[0]], p2 = vpG[pl[1]], p3 = vpG[pl[2]];
+        if (!pt || !p1 || !p2 || !p3) return false;
+        const n = cross3(sub(p2, p1), sub(p3, p1));
+        return Math.abs(dot3(sub(pt, p1), n)) <= 1e-6 * lenVer(n) * Math.max(1, lenVer(sub(pt, p1)));
+      };
+      const candG = [];
+      options.forEach((o, i) => {
+        const ot = stripDiacritics(o.text);
+        const lm = ot.match(/duong thang\s*([A-Z]′?)[\s,]*([A-Z]′?)/i) || ot.match(/^\s*([A-Z]′?)([A-Z]′?)\s*$/);
+        if (!lm) return;
+        const pa = vpG[lm[1]], pb = vpG[lm[2]];
+        if (pa && pb && inPlaneG(pa, pls[0]) && inPlaneG(pb, pls[0]) && inPlaneG(pa, pls[1]) && inPlaneG(pb, pls[1])) candG.push(i);
+      });
+      if (candG.length === 1) {
+        return { correctIndex: candG[0], targetLabel: '', correctValue: NaN, note: 'Đường thẳng ở phương án ' + options[candG[0]].letter + ' đi qua hai điểm thuộc cả hai mặt phẳng nên là giao tuyến của chúng.' };
+      }
+    }
+  }
+  // Hình chiếu song song của điểm lên mặt phẳng theo phương đường thẳng: tính toạ độ hình chiếu rồi đối chiếu phương án
+  const stemBare = stripDiacritics(stem);
+  const pm = stemBare.match(/hinh chieu(?: song song)? cua diem\s*([A-Z]′?)\s*len\s*\(([^)]*)\)\s*theo phuong(?:\s*cua)?\s*(?:duong thang\s*)?([A-Z]′?[A-Z]′?)/i);
+  if (pm) {
+    const vpP = virtualPoints(shape, stem);
+    const planeLetters = pm[2].replace(/\s+/g, '').match(/[A-Z]′?/g) || [];
+    const skP = segKeysOf(pm[3].replace(/\s+/g, ''));
+    const P0 = vpP[pm[1]];
+    const pp1 = vpP[planeLetters[0]], pp2 = vpP[planeLetters[1]], pp3 = vpP[planeLetters[2]];
+    if (P0 && pp1 && pp2 && pp3 && skP && vpP[skP[0]] && vpP[skP[1]]) {
+      const nP = cross3(sub(pp2, pp1), sub(pp3, pp1));
+      const dirP = sub(vpP[skP[1]], vpP[skP[0]]);
+      const denomP = dot3(dirP, nP);
+      if (Math.abs(denomP) > 1e-9) {
+        const projP = add(P0, mul(dirP, -dot3(sub(P0, pp1), nP) / denomP));
+        const hitsP = [];
+        options.forEach((o, i) => {
+          const ot = stripDiacritics(o.text);
+          let cand = null;
+          const mm2 = ot.match(/trung diem cua\s*(?:doan\s*)?([A-Z]′?)([A-Z]′?)/);
+          if (mm2 && vpP[mm2[1]] && vpP[mm2[2]]) cand = mul(add(vpP[mm2[1]], vpP[mm2[2]]), 0.5);
+          if (!cand) {
+            const mn = ot.match(/diem\s+([A-Z]′?)/i);
+            if (mn && vpP[mn[1]]) cand = vpP[mn[1]];
+          }
+          if (cand && dist(cand, projP) < 1e-6) hitsP.push(i);
+        });
+        if (hitsP.length === 1) {
+          return { correctIndex: hitsP[0], targetLabel: '', correctValue: NaN, note: 'Hình chiếu tính theo tọa độ trùng với phương án ' + options[hitsP[0]].letter + ' (xem chứng minh ở trên).' };
+        }
+      }
+    }
+  }
   const vShape = { points: virtualPoints(shape, stem) };
   const evals = options.map(o => evalStatementOption(vShape, o.text));
   const trues = evals.map((v, i) => (v === true ? i : -1)).filter(i => i >= 0);
   const falses = evals.map((v, i) => (v === false ? i : -1)).filter(i => i >= 0);
-  if (/khẳng định sai|chọn.*sai|sai trong các|không đúng/.test(low) && falses.length === 1) {
+  if (/khang dinh sai|chon.*sai|sai trong cac|khong dung/.test(low) && falses.length === 1) {
     return { correctIndex: falses[0], targetLabel: '', correctValue: NaN, note: 'Phương án sai duy nhất theo quan hệ hình học (các phương án còn lại đều đúng) — xem chứng minh ở trên.' };
   }
   if (trues.length === 1) {
@@ -2369,7 +2547,7 @@ function analyzeProblem(raw) {
 
 /* Export lõi để test bằng Node (không ảnh hưởng trình duyệt) */
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { P, dist, polygonArea, angleAt, pointFromDistances, pointFrom3Distances, SHAPE_DEFS, measure, measure3D, faceAreaOf, classify, edgeLen, fmt, parseProblem, parseNumExpr, repairOCRText, extractPlanes, splitOptions, evalOptionExpr, evalStatementOption, virtualPoints, analyzeProblem, solveMCQ };
+  module.exports = { P, dist, polygonArea, angleAt, pointFromDistances, pointFrom3Distances, SHAPE_DEFS, measure, measure3D, faceAreaOf, classify, edgeLen, fmt, stripDiacritics, parseProblem, parseNumExpr, repairOCRText, extractPlanes, splitOptions, evalOptionExpr, evalStatementOption, virtualPoints, analyzeProblem, solveMCQ };
 }
 
 /* ---------- 2. GIAO DIỆN (chỉ chạy trong trình duyệt) ---------- */
@@ -3100,6 +3278,9 @@ if (typeof document !== 'undefined') {
         (res.note ? '<br><b>Nhận xét về đề:</b> ' + res.note : '') +
         (mcqInfo ? '<br><b>Dạng trắc nghiệm:</b> ' + mcqInfo.options.length + ' phương án — chọn đáp án ở khung 🎯 bên dưới.' : '<br><b>Dạng tự luận:</b> xem lời giải/chứng minh ở trên.') +
         (planesInfo.length ? '<br><b>Mặt phẳng nhắc trong đề (tô cam trên hình):</b> ' + planesInfo.map(pl => '(' + pl.join('') + ')').join(', ') : '');
+      $('parseLog').innerHTML += mcqInfo
+        ? (mcqInfo.correctIndex >= 0 ? '<br><b>Độ tin cậy:</b> cao — đã khớp được đáp án trắc nghiệm.' : '<br><b>Độ tin cậy:</b> trung bình — vẽ hình được nhưng chưa khớp đáp án, hãy đối chiếu chứng minh.')
+        : (res.missing && res.missing.length && !res.schematic ? '<br><b>Độ tin cậy:</b> trung bình (thiếu dữ kiện, đang dùng mặc định).' : '<br><b>Độ tin cậy:</b> cao.');
       showMsg(res.schematic
         ? '🧩 Đã bật chế độ chứng minh (hình cấu hình): vẽ quan hệ hình học và chứng minh bằng định lý/tính chất, không tính số.'
         : ((res.missing && res.missing.length)
