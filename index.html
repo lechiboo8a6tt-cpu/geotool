@@ -1876,12 +1876,32 @@ function parseNumExpr(s) {
 }
 const NUM_RE = '\\d+(?:[.,]\\d+)?(?:\\s*/\\s*\\d+(?:[.,]\\d+)?)?(?:\\s*√\\s*\\d+(?:[.,]\\d+)?)?|√\\s*\\d+(?:[.,]\\d+)?';
 /**
+ * Sửa các lỗi ký tự OCR điển hình trong đề hình học:
+ * token trộn chữ-số (48CD -> ABCD, S8 -> SB), Ø -> O, S-ABCD -> S.ABCD, "c ó" -> "có".
+ */
+function repairOCRText(raw) {
+  let t = String(raw || '').replace(/[’‘]/g, '′');
+  t = t.replace(/Ø/g, 'O');
+  const digitMap = { '4': 'A', '8': 'B', '0': 'O', '1': 'I', '5': 'S' };
+  t = t.replace(/[A-Z0-9′]{2,6}/g, tok => {
+    if (!/\d/.test(tok)) return tok;
+    const letters = tok.replace(/′/g, '').replace(/\d/g, '').length;
+    if (letters < 2 && !/^S\d/.test(tok)) return tok;
+    const fixed = tok.replace(/\d/g, ch => (digitMap[ch] || ch));
+    return /\d/.test(fixed) ? tok : fixed;
+  });
+  t = t.replace(/\bS-([A-D]{3,4})\b/g, 'S.$1');
+  t = t.replace(/điểm\s*0(?![\d.,])/gi, 'điểm O');
+  t = t.replace(/\bc\s+ó(?=\s|,|$)/g, 'có').replace(/\bl\s+à(?=\s|,|$)/g, 'là');
+  return t;
+}
+/**
  * Đọc nguyên văn đề bài: nhận dạng loại hình + trích xuất các đoạn thẳng/góc,
  * ánh xạ sang một SHAPE_DEFS kèm values. Thiếu dữ kiện nào sẽ được liệt kê
  * trong `missing` để giao diện cảnh báo (và dùng mặc định của form).
  */
 function parseProblem(raw) {
-  const text = String(raw || '').replace(/[’‘]/g, '′').replace(/điểm\s*0(?![\d.,])/gi, 'điểm O');
+  const text = repairOCRText(raw);
   const low = text.toLowerCase();
   const segs = {};
   let mm;
@@ -1915,7 +1935,7 @@ function parseProblem(raw) {
   const missing = [];
   // Nhận xét riêng cho mẫu đề kinh điển: chiếu O lên (SAD) theo phương SB trên đáy hình bình hành
   let note = '';
-  if (/hình chiếu song song/.test(low) && /\(sad\)/.test(low.replace(/\s/g, '')) && seg2NoteSB(low)) {
+  if (/\bSB\b/.test(text) && /song|chiếu|phương/.test(low) && (/\(sad\)/.test(low.replace(/\s/g, '')) || /hình/.test(low))) {
     note = 'Hình chiếu song song của O lên (SAD) theo phương SB là <b>trung điểm của SD</b> (điểm M trên hình): trong △SBD, OM là đường trung bình nên OM ∥ SB và M ∈ SD ⊂ (SAD).';
   }
   function seg2NoteSB(l) { return /sb/.test(l); }
@@ -1956,13 +1976,14 @@ function parseProblem(raw) {
       SA: [seg2('S', 'A')], SB: [seg2('S', 'B')], SC: [seg2('S', 'C')],
     });
   }
+  const pyrContext = /s\.abcd|s\.abc/.test(low) || /\(sad\)|\(sbc\)|\(sab\)|\(scd\)/.test(low.replace(/\s/g, '')) || /\bS[A-D]\b/.test(text);
   if (has(/chóp cụt/)) {
     return fill('frustum3', {
       a: [seg2('A', 'B'), dayLon, sideG], a1: [seg2(A_, B_), dayNho],
       h: [seg2('O', 'O′'), chieuCao],
     });
   }
-  if (has(/chóp/)) {
+  if (has(/chóp/) || pyrContext) {
     if (has(/bình hành/)) {
       return fill('pyr_para', { AB: [seg2('A', 'B')], AD: [seg2('A', 'D'), seg2('B', 'C')], angA: angA, h: [seg2('S', 'O'), chieuCao] });
     }
@@ -2148,7 +2169,7 @@ function lenVer(v) { return Math.hypot(v.x, v.y, v.z || 0); }
 function evalStatementOption(shape, optText) {
   if (!shape || !shape.points) return null;
   const t = String(optText || '').replace(/[’‘]/g, '′');
-  let mm = t.match(/trung điểm của\s*([A-Z]′?)([A-Z]′?)/);
+  let mm = t.match(/trung điểm của\s*(?:đoạn\s*)?([A-Z]′?)([A-Z]′?)/);
   if (mm) {
     const p1 = shape.points[mm[1]], p2 = shape.points[mm[2]];
     if (p1 && p2) {
@@ -2174,6 +2195,17 @@ function evalStatementOption(shape, optText) {
     if (s1 && s2) {
       const u = vecBetween(shape, s1[0], s1[1]), v = vecBetween(shape, s2[0], s2[1]);
       if (u && v) return Math.abs(dot3(u, v)) <= 1e-6 * lenVer(u) * lenVer(v);
+    }
+    return null;
+  }
+  mm = t.match(/([A-Z]′?[A-Z]′?)\s*(?:∥|song song(?:\s*với)?)\s*\(\s*([A-Z]′?)([A-Z]′?)([A-Z]′?)\s*\)/);
+  if (mm) {
+    const sk = segKeysOf(mm[1]);
+    const p1 = shape.points[mm[2]], p2 = shape.points[mm[3]], p3 = shape.points[mm[4]];
+    if (sk && p1 && p2 && p3) {
+      const u = vecBetween(shape, sk[0], sk[1]);
+      const n = cross3(sub(p2, p1), sub(p3, p1));
+      if (u && lenVer(n) > 1e-9) return Math.abs(dot3(u, n)) <= 1e-6 * lenVer(u) * lenVer(n); // đường thẳng ∥ mặt phẳng ⟺ chỉ phương vuông góc pháp tuyến
     }
     return null;
   }
@@ -2220,6 +2252,26 @@ function collectQuantities(key, shape, m, values) {
   if (aa && !qs.some(q => q.key === 'distance')) add('distance', 'Khoảng cách tới mặt đáy', aa.length);
   return qs;
 }
+/** Điểm phụ do đề tự đặt: "M, N, P lần lượt là trung điểm của AB, CD, SD" -> toạ độ trung điểm tương ứng. */
+function virtualPoints(shape, stem) {
+  const pts = Object.assign({}, shape.points);
+  const t = String(stem || '').replace(/[’‘]/g, '′');
+  const idx = t.indexOf('lần lượt là trung điểm');
+  if (idx < 0) return pts;
+  const nm = t.slice(0, idx).match(/([A-Z](?:\s*,\s*[A-Z])+)\s*$/);
+  if (!nm) return pts;
+  const names = nm[1].split(',').map(s => s.trim()).filter(Boolean);
+  let after = t.slice(idx + 'lần lượt là trung điểm'.length);
+  const dot = after.indexOf('.');
+  if (dot >= 0) after = after.slice(0, dot);
+  const pieces = after.split(/,|\s+và\s+/).map(s => s.trim()).filter(Boolean);
+  names.forEach((name, i) => {
+    const tokMatch = (pieces[i] || '').match(/([A-Z]′?[A-Z]′?)\s*$/);
+    const sk = tokMatch ? segKeysOf(tokMatch[1]) : null;
+    if (sk && pts[sk[0]] && pts[sk[1]]) pts[name] = mul(add(pts[sk[0]], pts[sk[1]]), 0.5);
+  });
+  return pts;
+}
 /** Tìm phương án đúng cho một câu trắc nghiệm đã có hình dựng sẵn. */
 function solveMCQ(key, shape, m, values, stem, options) {
   const low = String(stem).toLowerCase();
@@ -2254,8 +2306,13 @@ function solveMCQ(key, shape, m, values, stem, options) {
       };
     }
   }
-  const evals = options.map(o => evalStatementOption(shape, o.text));
+  const vShape = { points: virtualPoints(shape, stem) };
+  const evals = options.map(o => evalStatementOption(vShape, o.text));
   const trues = evals.map((v, i) => (v === true ? i : -1)).filter(i => i >= 0);
+  const falses = evals.map((v, i) => (v === false ? i : -1)).filter(i => i >= 0);
+  if (/khẳng định sai|chọn.*sai|sai trong các|không đúng/.test(low) && falses.length === 1) {
+    return { correctIndex: falses[0], targetLabel: '', correctValue: NaN, note: 'Phương án sai duy nhất theo quan hệ hình học (các phương án còn lại đều đúng) — xem chứng minh ở trên.' };
+  }
   if (trues.length === 1) {
     return { correctIndex: trues[0], targetLabel: '', correctValue: NaN, note: 'Phương án đúng theo quan hệ hình học của hình (xem chứng minh ở trên).' };
   }
@@ -2263,7 +2320,7 @@ function solveMCQ(key, shape, m, values, stem, options) {
 }
 /** Phân tích toàn bộ đề: tự luận (không phương án) hoặc trắc nghiệm (có A–D). */
 function analyzeProblem(raw) {
-  const split = splitOptions(raw);
+  const split = splitOptions(repairOCRText(raw));
   const parsed = parseProblem(split.stem);
   const out = {
     mode: split.options.length >= 3 ? 'mcq' : 'essay',
@@ -2291,7 +2348,7 @@ function analyzeProblem(raw) {
 
 /* Export lõi để test bằng Node (không ảnh hưởng trình duyệt) */
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { P, dist, polygonArea, angleAt, pointFromDistances, pointFrom3Distances, SHAPE_DEFS, measure, measure3D, faceAreaOf, classify, edgeLen, fmt, parseProblem, parseNumExpr, splitOptions, evalOptionExpr, evalStatementOption, analyzeProblem, solveMCQ };
+  module.exports = { P, dist, polygonArea, angleAt, pointFromDistances, pointFrom3Distances, SHAPE_DEFS, measure, measure3D, faceAreaOf, classify, edgeLen, fmt, parseProblem, parseNumExpr, repairOCRText, splitOptions, evalOptionExpr, evalStatementOption, virtualPoints, analyzeProblem, solveMCQ };
 }
 
 /* ---------- 2. GIAO DIỆN (chỉ chạy trong trình duyệt) ---------- */
@@ -3131,6 +3188,52 @@ if (typeof document !== 'undefined') {
       }
       return ocrLibPromise;
     }
+    /** Tiền xử lý ảnh trước OCR: phóng to + chuyển xám + nhị phân hoá Otsu cho chữ sắc nét. */
+    function preprocessForOCR(srcUrl) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const scale = Math.min(2.5, Math.max(1, 1800 / img.naturalWidth));
+            const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const id = ctx.getImageData(0, 0, w, h), d = id.data;
+            const npix = w * h;
+            const gray = new Float32Array(npix);
+            const hist = new Array(256).fill(0);
+            for (let i = 0; i < npix; i++) {
+              const g = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+              gray[i] = g; hist[g | 0]++;
+            }
+            let sum = 0;
+            for (let v = 0; v < 256; v++) sum += v * hist[v];
+            let sumB = 0, wB = 0, maxVar = -1, thr = 160;
+            for (let v = 0; v < 256; v++) {
+              wB += hist[v];
+              if (!wB) continue;
+              const wF = npix - wB;
+              if (!wF) break;
+              sumB += v * hist[v];
+              const mB = sumB / wB, mF = (sum - sumB) / wF;
+              const between = wB * wF * (mB - mF) * (mB - mF);
+              if (between > maxVar) { maxVar = between; thr = v; }
+            }
+            for (let i = 0; i < npix; i++) {
+              const val = gray[i] < thr ? 0 : 255;
+              d[i * 4] = val; d[i * 4 + 1] = val; d[i * 4 + 2] = val; d[i * 4 + 3] = 255;
+            }
+            ctx.putImageData(id, 0, 0);
+            resolve(canvas.toDataURL('image/png'));
+          } catch (e) { resolve(srcUrl); }
+        };
+        img.onerror = () => resolve(srcUrl);
+        img.src = srcUrl;
+      });
+    }
     async function runOCR() {
       if (!state.croppedDataUrl) { showMsg('Hãy bấm “Áp dụng crop” (hoặc “Dùng toàn bộ ảnh”) trước khi đọc chữ.', false); return; }
       const st = $('ocrStatus'), btn = $('btnOCR');
@@ -3140,7 +3243,8 @@ if (typeof document !== 'undefined') {
         const T = await loadTesseract();
         st.textContent = 'Đang đọc chữ trong ảnh đã crop…';
         let lastPct = -1;
-        const res = await T.recognize(state.croppedDataUrl, 'vie', {
+        const ocrImage = await preprocessForOCR(state.croppedDataUrl);
+        const res = await T.recognize(ocrImage, 'vie', {
           logger: m => {
             if (m.status === 'recognizing text' && m.progress != null) {
               const pc = Math.round(m.progress * 100);
@@ -3148,7 +3252,14 @@ if (typeof document !== 'undefined') {
             }
           },
         });
-        const txt = (res.data.text || '').replace(/[ \t]+/g, ' ').trim();
+        let txt = (res.data.text || '').replace(/[ \t]+/g, ' ').trim();
+        if (txt.length < 15) {
+          try {
+            const res2 = await T.recognize(state.croppedDataUrl, 'vie');
+            const txt2 = (res2.data.text || '').replace(/[ \t]+/g, ' ').trim();
+            if (txt2.length > txt.length) txt = txt2;
+          } catch (e2) { /* giữ kết quả lượt đầu */ }
+        }
         if (!txt) throw new Error('không đọc được chữ nào trong ảnh đã crop — hãy crop sát phần đề hơn');
         $('deText').value = txt;
         st.textContent = 'Đọc xong chữ từ ảnh. Hãy soát lại nội dung trong ô “Dán đề bài” (OCR có thể nhầm O/0, ký hiệu…) — tool thử phân tích luôn bên dưới:';
